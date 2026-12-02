@@ -14,7 +14,7 @@ import waktuSholat from "../../../assets/home/v3/ikon/waktu-sholat.png";
 import { FadeInView, PressableScale } from "@/components/motion";
 import { colors, glowGold, gradients, shadow, shadowTile } from "@/theme";
 
-type Item = { label: string; icon: ImageSourcePropType; size: number; href: string; requiresLogin?: boolean; live?: boolean };
+type Item = { label: string; display?: string; icon: ImageSourcePropType; size: number; href: string; requiresLogin?: boolean; live?: boolean };
 
 const items: Item[] = [
   { label: "Paket Umroh", icon: paketUmroh, size: 37, href: "/(tabs)/packages" },
@@ -22,7 +22,7 @@ const items: Item[] = [
   { label: "Al-Qur'an", icon: alQuran, size: 36, href: "/quran" },
   { label: "Doa & Dzikir", icon: doaDzikir, size: 41, href: "/duas" },
   { label: "Waktu Sholat", icon: waktuSholat, size: 33, href: "/prayer-times" },
-  { label: "Asmaul Husna", icon: asmaulHusna, size: 34, href: "/asmaul-husna" },
+  { label: "Asmaul Husna", display: "Asmaul\nHusna", icon: asmaulHusna, size: 34, href: "/asmaul-husna" },
   { label: "Dokumen", icon: dokumen, size: 33, href: "/documents", requiresLogin: true },
   { label: "Muthowif", icon: muthowif, size: 32, href: "/live-muthowif", live: true },
 ];
@@ -39,7 +39,7 @@ function Tile({ item, guest, index }: { item: Item; guest: boolean; index: numbe
           {locked ? <View style={styles.lock}><Ionicons name="lock-closed" size={8} color="#F2CE5E" /></View> : null}
           {item.live ? <View style={styles.live}><View style={styles.liveDot} /><Text style={styles.liveText}>LIVE</Text></View> : null}
         </View>
-        <Text numberOfLines={2} style={[styles.label, item.live && styles.labelLive]}>{item.label}</Text>
+        <Text numberOfLines={2} style={[styles.label, item.live && styles.labelLive]}>{item.display ?? item.label}</Text>
       </PressableScale>
     </FadeInView>
   );
@@ -64,15 +64,15 @@ export function QuickMenuGrid({ guest }: { guest: boolean }) {
 export const SERVICES_HEIGHT = 238;
 
 const styles = StyleSheet.create({
-  card: { height: SERVICES_HEIGHT, borderRadius: 15, paddingTop: 12, paddingHorizontal: 8, backgroundColor: "#F8F8F6", ...shadow },
+  card: { flex: 1, minHeight: SERVICES_HEIGHT, borderRadius: 15, paddingTop: 12, paddingBottom: 12, paddingHorizontal: 8, backgroundColor: "#F8F8F6", ...shadow },
   head: { flexDirection: "row", alignItems: "center", height: 20, paddingLeft: 10, paddingRight: 4, gap: 8 },
   squares: { width: 15, height: 15, flexDirection: "row", flexWrap: "wrap", gap: 3 },
   square: { width: 6, height: 6, borderRadius: 1.5, backgroundColor: "#D9AE3C" },
   title: { color: colors.navyText, fontFamily: "Montserrat_700Bold", fontSize: 15, letterSpacing: 0.4 },
   rule: { flex: 1, maxWidth: 95, height: 1.2 },
   subtitle: { marginLeft: "auto", textAlign: "right", color: colors.navyText, fontFamily: "Montserrat_500Medium", fontStyle: "italic", fontSize: 11 },
-  grid: { marginTop: 10, flexDirection: "row", flexWrap: "wrap" },
-  cell: { width: "25%", height: 89, alignItems: "center" },
+  grid: { flex: 1, marginTop: 10, flexDirection: "row", flexWrap: "wrap" },
+  cell: { width: "25%", height: "50%", minHeight: 88, alignItems: "center", justifyContent: "center" },
   cellInner: { alignItems: "center", gap: 6 },
   tile: { width: 70, height: 56, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "#FEFBF3", borderWidth: 1, borderColor: "rgba(214,180,100,0.30)", ...shadowTile },
   tileLive: { backgroundColor: "#0B2A55", borderWidth: 1.5, borderColor: "#D9B04A", ...glowGold, shadowOpacity: 0.5, shadowRadius: 8, elevation: 4 },

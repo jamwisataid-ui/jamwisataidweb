@@ -1,4 +1,5 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -6,10 +7,8 @@ import lockup from "../../../assets/home/v3/logo-lockup-putih.png";
 import { useNextPrayer } from "@/lib/use-next-prayer";
 import { colors, glowGold } from "@/theme";
 
-/**
- * Header overlay for Beranda v3 (client reference). Children are positioned absolutely
- * with y measured from the top of a 390×844 artboard; `top` shifts everything on taller/shorter screens.
- */
+/** Height of the header block (logo top → bottom of the prayer element). */
+export const HEADER_HEIGHT = { guest: 134, member: 200 } as const;
 
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase("id-ID") ?? "").join("");
@@ -17,87 +16,124 @@ function initials(name: string) {
 
 function HeaderButton({ icon, label, onPress, style, children }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; style: object; children?: React.ReactNode }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={onPress} style={({ pressed }) => [styles.headerButton, style, pressed && { opacity: 0.8 }]}>
-      <Ionicons name={icon} size={18} color="#F2CE5E" />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={onPress} style={({ pressed }) => [styles.headerButton, style, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={19} color="#F2CE5E" />
       {children}
     </Pressable>
   );
 }
 
-function PrayerPill({ top }: { top: number }) {
+/** Guest: compact pill under the greeting (reference image 1). */
+function PrayerPill() {
   const next = useNextPrayer();
   if (!next) return null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Sholat berikutnya ${next.name} pukul ${next.time} di ${next.city}`}
-      onPress={() => router.push("/prayer-times")}
-      style={[styles.prayer, { top }]}
-    >
+    <Pressable accessibilityRole="button" accessibilityLabel={`Sholat berikutnya ${next.name} pukul ${next.time} di ${next.city}`} onPress={() => router.push("/prayer-times")} style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
       <Ionicons name="moon" size={15} color="#F2CE5E" />
-      <Text numberOfLines={1} style={styles.prayerText}>{next.name} <Text style={styles.prayerTime}>{next.time}</Text> · {next.city} · {next.remaining}</Text>
+      <Text numberOfLines={1} style={styles.pillText}>{next.name} <Text style={styles.pillTime}>{next.time}</Text> · {next.city} · {next.remaining}</Text>
       <Ionicons name="chevron-forward" size={12} color="rgba(255,255,255,0.85)" />
     </Pressable>
   );
 }
 
-export function HomeHeader({ top, name, unreadCount, guest, verified }: { top: number; name?: string | null; unreadCount: number; guest: boolean; verified?: boolean }) {
-  const y = (value: number) => top + value;
+/** Member: full-width "Waktu Salat Berikutnya" card (reference image 2). */
+function PrayerCard() {
+  const next = useNextPrayer();
   return (
-    <>
-      <Image alt="Jaris Ammar Madani — JAM WISATA" source={lockup} resizeMode="contain" style={[styles.lockup, { top: y(92) }]} />
-
-      {guest ? (
-        <>
-          <HeaderButton icon="search-outline" label="Cari paket" onPress={() => router.push("/search")} style={{ top: y(102), right: 122 }} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Masuk" onPress={() => router.push("/login")} style={({ pressed }) => [styles.headerButton, styles.login, { top: y(102) }, pressed && { opacity: 0.8 }]}>
-            <Ionicons name="person-outline" size={17} color="#F2CE5E" />
-            <Text style={styles.loginText}>Masuk</Text>
-          </Pressable>
-          <Text style={[styles.salam, { top: y(144) }]}>Assalamu&apos;alaikum,</Text>
-          <Text style={[styles.welcome, { top: y(165) }]}>SELAMAT DATANG</Text>
-          <PrayerPill top={y(200)} />
-        </>
-      ) : (
-        <>
-          <HeaderButton icon="search-outline" label="Cari paket" onPress={() => router.push("/search")} style={{ top: y(102), right: 63 }} />
-          <HeaderButton icon="notifications-outline" label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"} onPress={() => router.push("/(tabs)/notifications")} style={{ top: y(102), right: 16 }}>
-            {unreadCount > 0 ? <View style={styles.dot} /> : null}
-          </HeaderButton>
-          <View style={[styles.avatar, { top: y(153) }]}><Text style={styles.avatarText}>{initials(name || "Jamaah")}</Text></View>
-          <Text style={[styles.salam, styles.salamSmall, { top: y(149) }]}>Assalamu&apos;alaikum,</Text>
-          <Text numberOfLines={1} style={[styles.name, { top: y(163) }]}>{name || "Jamaah Jam Wisata"}</Text>
-          {verified ? (
-            <View style={[styles.verified, { top: y(189) }]}>
-              <View style={styles.verifiedCheck}><Ionicons name="checkmark" size={8} color="#F2CE5E" /></View>
-              <Text style={styles.verifiedText}>Jamaah Terverifikasi</Text>
-            </View>
-          ) : null}
-          <PrayerPill top={y(210)} />
-        </>
-      )}
-    </>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={next ? `Waktu salat berikutnya ${next.name} pukul ${next.time}, ${next.remainingLong}` : "Jadwal sholat"}
+      onPress={() => router.push("/prayer-times")}
+      style={({ pressed }) => [styles.prayerCard, pressed && styles.pressed]}
+    >
+      <LinearGradient pointerEvents="none" colors={["rgba(14,52,102,0.82)", "rgba(6,27,56,0.82)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} />
+      <MaterialCommunityIcons name="mosque" size={32} color="#F2CE5E" style={styles.mosque} />
+      <View style={styles.prayerMain}>
+        <Text style={styles.prayerLabel}>Waktu Salat Berikutnya</Text>
+        <Text numberOfLines={1} style={styles.prayerName}>{next?.name ?? "Memuat…"} <Text style={styles.prayerTime}>{next?.time ?? ""}</Text></Text>
+      </View>
+      <View style={styles.divider} />
+      <Text numberOfLines={1} style={styles.prayerRemaining}>{next?.remainingLong ?? ""}</Text>
+      <Ionicons name="chevron-forward" size={18} color="#F2CE5E" />
+    </Pressable>
   );
 }
 
-const textShadow = { textShadowColor: "rgba(0,10,30,0.55)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
+/** Header overlay for Beranda: logo row, greeting and next prayer. Positions are measured from the logo top. */
+export function HomeHeader({ name, unreadCount, guest, verified }: { name?: string | null; unreadCount: number; guest: boolean; verified?: boolean }) {
+  return (
+    <View style={{ height: guest ? HEADER_HEIGHT.guest : HEADER_HEIGHT.member }}>
+      <Image alt="Jaris Ammar Madani — JAM WISATA" source={lockup} resizeMode="contain" style={styles.lockup} />
+
+      {guest ? (
+        <>
+          <HeaderButton icon="search-outline" label="Cari paket" onPress={() => router.push("/search")} style={styles.searchGuest} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Masuk" onPress={() => router.push("/login")} style={({ pressed }) => [styles.headerButton, styles.login, pressed && styles.pressed]}>
+            <Ionicons name="person-outline" size={18} color="#F2CE5E" />
+            <Text style={styles.loginText}>Masuk</Text>
+          </Pressable>
+          <Text style={[styles.salam, { top: 52 }]}>Assalamu&apos;alaikum,</Text>
+          <Text style={styles.welcome}>SELAMAT DATANG</Text>
+          <View style={styles.pillWrap}><PrayerPill /></View>
+        </>
+      ) : (
+        <>
+          <HeaderButton icon="search-outline" label="Cari paket" onPress={() => router.push("/search")} style={styles.searchMember} />
+          <HeaderButton icon="notifications-outline" label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"} onPress={() => router.push("/(tabs)/notifications")} style={styles.bell}>
+            {unreadCount > 0 ? <View style={styles.dot} /> : null}
+          </HeaderButton>
+          <View style={styles.avatarRing}>
+            <LinearGradient colors={["#FCE9A8", "#E2B640", "#B8860B"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 31 }]} />
+            <View style={styles.avatar}><Text style={styles.avatarText}>{initials(name || "Jamaah")}</Text></View>
+          </View>
+          <Text style={[styles.salam, styles.salamMember]}>Assalamu&apos;alaikum,</Text>
+          <Text numberOfLines={1} style={styles.name}>{name || "Jamaah Jam Wisata"}</Text>
+          {verified ? (
+            <View style={styles.verified}>
+              <View style={styles.verifiedCheck}><Ionicons name="checkmark" size={9} color="#F2CE5E" /></View>
+              <Text style={styles.verifiedText}>Jamaah Terverifikasi</Text>
+            </View>
+          ) : null}
+          <View style={styles.prayerWrap}><PrayerCard /></View>
+        </>
+      )}
+    </View>
+  );
+}
+
+const textShadow = { textShadowColor: "rgba(0,10,30,0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 };
 
 const styles = StyleSheet.create({
-  lockup: { position: "absolute", left: 21, width: 185, height: 55 },
-  headerButton: { position: "absolute", width: 37, height: 37, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 1.6, borderColor: colors.goldBorder, backgroundColor: "rgba(4,22,52,0.42)", ...glowGold, shadowOpacity: 0.45, shadowRadius: 8, elevation: 0 },
-  login: { right: 16, width: 95, height: 35, borderRadius: 18, flexDirection: "row", gap: 7 },
-  loginText: { color: colors.white, fontFamily: "Montserrat_500Medium", fontSize: 14 },
-  dot: { position: "absolute", top: 6, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.notification },
-  salam: { position: "absolute", left: 23, color: colors.softGold, fontFamily: "CormorantGaramond_600SemiBold_Italic", fontSize: 17, lineHeight: 20, ...textShadow },
-  salamSmall: { left: 74, fontSize: 15, lineHeight: 17 },
-  welcome: { position: "absolute", left: 23, color: colors.white, fontFamily: "Cinzel_700Bold", fontSize: 19.5, lineHeight: 24, ...textShadow },
-  avatar: { position: "absolute", left: 21, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.goldBorder, backgroundColor: "#0B2A55" },
-  avatarText: { color: "#F2CE5E", fontFamily: "Cinzel_700Bold", fontSize: 16 },
-  name: { position: "absolute", left: 74, right: 120, color: colors.white, fontFamily: "CormorantGaramond_700Bold", fontSize: 22, lineHeight: 24, ...textShadow },
-  verified: { position: "absolute", left: 74, height: 16, paddingLeft: 3, paddingRight: 8, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#F2D06B" },
-  verifiedCheck: { width: 11, height: 11, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: "#0B2A55" },
-  verifiedText: { color: "#0B1F3F", fontFamily: "Montserrat_700Bold", fontSize: 8.5 },
-  prayer: { position: "absolute", left: 17, maxWidth: 300, height: 26, paddingLeft: 9, paddingRight: 8, borderRadius: 13, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(3,16,40,0.58)", borderWidth: 1, borderColor: "rgba(226,188,85,0.6)" },
-  prayerText: { flexShrink: 1, color: colors.white, fontFamily: "Montserrat_400Regular", fontSize: 11 },
-  prayerTime: { color: "#F2CE5E", fontFamily: "Montserrat_700Bold" },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.97 }] },
+  lockup: { position: "absolute", left: 21, top: 0, width: 185, height: 55 },
+  headerButton: { position: "absolute", top: 10, width: 37, height: 37, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 1.6, borderColor: colors.goldBorder, backgroundColor: "rgba(4,22,52,0.42)", ...glowGold, shadowOpacity: 0.5, shadowRadius: 8, elevation: 0 },
+  searchGuest: { right: 122 },
+  searchMember: { right: 63 },
+  bell: { right: 16 },
+  login: { right: 16, width: 95, height: 36, borderRadius: 18, flexDirection: "row", gap: 7 },
+  loginText: { color: colors.white, fontFamily: "Montserrat_500Medium", fontSize: 14.5 },
+  dot: { position: "absolute", top: 6, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.notification, borderWidth: 1, borderColor: "#0B2A55" },
+  salam: { position: "absolute", left: 23, color: colors.softGold, fontFamily: "CormorantGaramond_600SemiBold_Italic", fontSize: 18, lineHeight: 21, ...textShadow },
+  welcome: { position: "absolute", left: 23, top: 72, color: colors.white, fontFamily: "Cinzel_700Bold", fontSize: 20.5, lineHeight: 25, letterSpacing: 0.3, ...textShadow },
+  pillWrap: { position: "absolute", left: 17, top: 108, right: 60 },
+  pill: { alignSelf: "flex-start", maxWidth: "100%", height: 26, paddingLeft: 9, paddingRight: 8, borderRadius: 13, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(3,16,40,0.58)", borderWidth: 1, borderColor: "rgba(226,188,85,0.65)" },
+  pillText: { flexShrink: 1, color: colors.white, fontFamily: "Montserrat_400Regular", fontSize: 11.5 },
+  pillTime: { color: "#F2CE5E", fontFamily: "Montserrat_700Bold" },
+  avatarRing: { position: "absolute", left: 20, top: 66, width: 62, height: 62, borderRadius: 31, padding: 2.5, ...glowGold, shadowOpacity: 0.5, shadowRadius: 8 },
+  avatar: { flex: 1, borderRadius: 29, alignItems: "center", justifyContent: "center", backgroundColor: "#0E3466" },
+  avatarText: { color: "#F2CE5E", fontFamily: "Cinzel_700Bold", fontSize: 21 },
+  salamMember: { left: 94, top: 66 },
+  name: { position: "absolute", left: 94, right: 110, top: 86, color: colors.white, fontFamily: "CormorantGaramond_700Bold", fontSize: 25, lineHeight: 28, ...textShadow },
+  verified: { position: "absolute", left: 94, top: 116, height: 20, paddingLeft: 3, paddingRight: 10, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#F2D06B", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(150,105,10,0.5)" },
+  verifiedCheck: { width: 14, height: 14, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: "#0B2A55" },
+  verifiedText: { color: "#0B1F3F", fontFamily: "Montserrat_700Bold", fontSize: 9.5 },
+  prayerWrap: { position: "absolute", left: 14, right: 14, top: 146 },
+  prayerCard: { height: 54, borderRadius: 14, paddingLeft: 12, paddingRight: 10, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1.2, borderColor: "rgba(226,188,85,0.85)", backgroundColor: "rgba(6,27,56,0.6)" },
+  mosque: { textShadowColor: "rgba(242,206,94,0.6)", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
+  prayerMain: { flex: 1, gap: 1 },
+  prayerLabel: { color: "rgba(255,255,255,0.9)", fontFamily: "Montserrat_500Medium", fontSize: 11 },
+  prayerName: { color: colors.white, fontFamily: "Montserrat_700Bold", fontSize: 18, lineHeight: 22 },
+  prayerTime: { color: "#F2CE5E" },
+  divider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.35)" },
+  prayerRemaining: { color: colors.white, fontFamily: "Montserrat_500Medium", fontSize: 12.5, maxWidth: 140 },
 });

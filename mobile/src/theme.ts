@@ -9,13 +9,17 @@ export const colors = {
   /** Gold for small text on white surfaces; keep this darker than decorative gold. */
   goldText: "#8C6708",
   /** Page background (light grey, per client reference). */
-  ivory: "#E6E7EA",
+  ivory: "#F2F2F3",
   white: "#FFFFFF",
   /** Dark navy text on light surfaces. */
   navyText: "#0B2246",
   /** Bright gold hairline for pills, header buttons and borders. */
   goldBorder: "#E2BC55",
-  notification: "#E53935",
+  notification: "#EF4444",
+  /** Bright status green (verified badge, success dots). */
+  successBright: "#22C55E",
+  /** Light gold for gradients and soft badges. */
+  goldLight: "#F9E08B",
   ink: "#333333",
   muted: "#68707A",
   line: "#E3DFD4",

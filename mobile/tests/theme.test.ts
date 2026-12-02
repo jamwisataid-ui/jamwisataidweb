@@ -26,7 +26,7 @@ describe("Jam Wisata luxury tokens", () => {
   it("keeps readable gold text and soft radii", async () => {
     const { colors: c, radius } = await import("../src/theme");
     expect(c.goldText).toBe("#8C6708");
-    expect(c.ivory).toBe("#E6E7EA");
+    expect(c.ivory).toBe("#F2F2F3");
     expect(radius.button).toBe(12);
     expect(radius.card).toBe(15);
   });

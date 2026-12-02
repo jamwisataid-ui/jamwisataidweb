@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 
 import { PackageCard, PackageCardSkeleton } from "@/components/packages/package-card";
 import { PackageFilterTabs, type PackageFilter } from "@/components/packages/package-filter-tabs";
 import { EmptyPackageState, PackageErrorState } from "@/components/packages/package-list-state";
-import { CircleButton, Eyebrow } from "@/components/ui";
+import { PageHero } from "@/components/page-hero";
+import { CircleButton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { colors } from "@/theme";
 import type { Package } from "@/types";
@@ -27,14 +27,8 @@ export default function PackageListScreen() {
   const packages = useMemo(() => (query.data ?? []).filter((item) => matchesFilter(item, filter)), [filter, query.data]);
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.safe}>
-      <View style={styles.header}>
-        <View style={styles.headerCopy}>
-          <Eyebrow>KOLEKSI PERJALANAN</Eyebrow>
-          <Text accessibilityRole="header" style={styles.title}>Paket Umroh</Text>
-        </View>
-        <CircleButton icon="search-outline" label="Cari paket" onPress={() => router.push("/search")} />
-      </View>
+    <View style={styles.safe}>
+      <PageHero eyebrow="KOLEKSI PERJALANAN" title="Paket Umroh" subtitle="Pilih keberangkatan yang paling pas untuk Anda." overlap={0} right={<CircleButton dark icon="search-outline" label="Cari paket" onPress={() => router.push("/search")} />} />
 
       <View style={styles.filterFrame}><PackageFilterTabs value={filter} onChange={setFilter} /></View>
 
@@ -52,16 +46,13 @@ export default function PackageListScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: colors.ivory },
-  header: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
-  headerCopy: { flex: 1, gap: 4 },
-  title: { color: colors.navy, fontFamily: "Cinzel_700Bold", fontSize: 28, lineHeight: 34 },
-  filterFrame: { paddingTop: 4 },
+  filterFrame: { paddingTop: 14 },
   list: { paddingHorizontal: 18, paddingTop: 17, paddingBottom: 34 },
   emptyList: { flexGrow: 1 },
   separator: { height: 16 },

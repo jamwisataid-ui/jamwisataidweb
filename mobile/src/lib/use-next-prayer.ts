@@ -20,5 +20,6 @@ export function useNextPrayer(locationId = "makkah", timezone = "Asia/Riyadh") {
   let diff = hour * 60 + minute - minutesInTimezone(location.timezone);
   if (next.tomorrow || diff < 0) diff += 24 * 60;
   const remaining = diff >= 60 ? `${Math.floor(diff / 60)} j ${diff % 60} m lagi` : `${diff} m lagi`;
-  return { name, time: times[next.key], city: location.city, remaining };
+  const remainingLong = diff >= 60 ? `${Math.floor(diff / 60)} jam ${diff % 60} menit lagi` : `${diff} menit lagi`;
+  return { name, time: times[next.key], city: location.city, remaining, remainingLong };
 }
