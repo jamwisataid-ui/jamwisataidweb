@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, Image, Linking, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 
 import cardArt from "../../../assets/home/v3/kartu-paket-contoh.jpg";
@@ -15,21 +15,31 @@ const consultUrl = "https://wa.me/6281809627499?text=Assalamu%27alaikum%2C%20say
 
 export const HIGHLIGHT_HEIGHT = 199;
 
-type Slide = { key: string; label: string; title: string; subtitle: string; slug?: string };
+type Slide = {
+  key: string;
+  label: string;
+  title: string;
+  subtitle: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  /** Package photo (fills the card); the welcome slide uses the bundled reference art instead. */
+  image?: string;
+  slug?: string;
+};
+
+const AUTOPLAY_MS = 5000;
 
 function formatDate(isoDate: string) {
   return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${isoDate}T00:00:00+07:00`));
 }
 
-/**
- * One slide per featured package: its nearest open departure, in date order.
- * Package photos are portrait posters, so every slide uses the scenic Ka'bah + Hagia Sophia
- * art from the client reference behind the text.
- */
+/** Opening slide: a greeting on the reference art, before the packages. */
+const welcomeSlide: Slide = { key: "welcome", label: "JAM WISATA", title: "UMROH BERSAMA KAMI", subtitle: "Setiap Waktu Bernilai Ibadah", icon: "sparkles-outline" };
+
+/** Welcome slide, then one slide per package (its nearest open departure, in date order) with the package's own photo. */
 function buildSlides(packages?: Package[]): Slide[] {
   const today = new Date().toISOString().slice(0, 10);
   const seen = new Set<string>();
-  const slides: Slide[] = [];
+  const slides: Slide[] = [welcomeSlide];
   for (const { packageItem, departure } of flattenPackageDepartures(packages)) {
     if (!departure.selectable || seen.has(packageItem.id)) continue;
     const iso = /^\d{4}-\d{2}-\d{2}$/.test(departure.departureDate) ? departure.departureDate : null;
@@ -37,68 +47,47 @@ function buildSlides(packages?: Package[]): Slide[] {
     seen.add(packageItem.id);
     slides.push({
       key: packageItem.id,
-      label: slides.length === 0 ? "KEBERANGKATAN TERDEKAT" : "PAKET PILIHAN",
+      label: slides.length === 1 ? "KEBERANGKATAN TERDEKAT" : "PAKET PILIHAN",
       title: (iso ? formatDate(iso) : departure.dateLabel).toLocaleUpperCase("id-ID"),
       subtitle: packageItem.name,
+      icon: "calendar-outline",
+      image: packageItem.image || undefined,
       slug: packageItem.id,
     });
-    if (slides.length === 4) break;
+    if (slides.length === 6) break;
   }
-  return slides.length ? slides : [{ key: "consult", label: "UMROH BERSAMA JAM WISATA", title: "SETIAP WAKTU BERNILAI IBADAH", subtitle: "Jadwal keberangkatan sedang diperbarui." }];
+  return slides;
+}
+
+function openSlide(slide: Slide) {
+  if (slide.slug) router.push({ pathname: "/package/[slug]", params: { slug: slide.slug } });
+  else router.push("/(tabs)/packages");
 }
 
 function SlideView({ slide, width }: { slide: Slide; width: number }) {
   return (
     <View style={{ width, height: HIGHLIGHT_HEIGHT }}>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={slide.slug ? `Lihat detail ${slide.subtitle}` : slide.title}
-        disabled={!slide.slug}
-        pressedScale={1}
-        hoverLift={0}
-        onPress={() => slide.slug && router.push({ pathname: "/package/[slug]", params: { slug: slide.slug } })}
-        style={StyleSheet.absoluteFill}
-      >
-        <Ionicons name="calendar-outline" size={15} color="#EFCB66" style={styles.calendar} />
+      {slide.image ? (
+        <>
+          {/* Each package's own photo fills the card; gradients keep the text and buttons readable. */}
+          <Image alt={`Foto ${slide.subtitle}`} source={{ uri: slide.image }} resizeMode="cover" style={[styles.poster, { width, height: width * 1.5 }]} />
+          <LinearGradient pointerEvents="none" colors={["rgba(6,27,56,0.9)", "rgba(6,27,56,0.6)", "rgba(6,27,56,0)"]} locations={[0, 0.28, 0.52]} style={styles.fill} />
+          <LinearGradient pointerEvents="none" colors={["rgba(6,27,56,0)", "rgba(6,27,56,0.55)", "rgba(6,27,56,0.92)"]} locations={[0.5, 0.7, 1]} style={styles.fill} />
+        </>
+      ) : (
+        <Image alt="" source={cardArt} resizeMode="cover" style={styles.art} />
+      )}
+      <LinearGradient pointerEvents="none" colors={["rgba(6,27,56,0.55)", "rgba(6,27,56,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.75, y: 0 }} style={styles.textShade} />
+      <PressableScale accessibilityRole="button" accessibilityLabel={slide.slug ? `Lihat detail ${slide.subtitle}` : "Lihat semua paket umroh"} pressedScale={1} hoverLift={0} onPress={() => openSlide(slide)} style={styles.fill}>
+        <Ionicons name={slide.icon} size={15} color="#EFCB66" style={styles.calendar} />
         <Text numberOfLines={1} style={styles.label}>{slide.label}</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.title}>{slide.title}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}>{slide.title}</Text>
         <Text numberOfLines={1} style={styles.subtitle}>{slide.subtitle}</Text>
       </PressableScale>
-    </View>
-  );
-}
-
-export function HighlightCarousel({ packages, width }: { packages?: Package[]; width: number }) {
-  const slides = buildSlides(packages);
-  const [page, setPage] = useState(0);
-  const inner = width - 3; // 1.5pt gold border on each side
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setPage(Math.round(event.nativeEvent.contentOffset.x / inner));
-  return (
-    <View style={[styles.glow, { width }]}>
-    <View style={styles.frame}>
-      <Image alt="" source={cardArt} resizeMode="cover" style={styles.art} />
-      <LinearGradient pointerEvents="none" colors={["rgba(6,27,56,0.55)", "rgba(6,27,56,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.75, y: 0 }} style={styles.textShade} />
-      <FlatList
-        data={slides}
-        keyExtractor={(item) => item.key}
-        horizontal
-        pagingEnabled
-        bounces={false}
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onScroll}
-        onScroll={onScroll}
-        scrollEventThrottle={64}
-        renderItem={({ item }) => <SlideView slide={item} width={inner} />}
-      />
-      {slides.length > 1 ? (
-        <View pointerEvents="none" style={styles.dots}>
-          {slides.map((slide, index) => <View key={slide.key} style={index === page ? styles.dotActive : styles.dot} />)}
-        </View>
-      ) : null}
-      <PressableScale accessibilityRole="button" onPress={() => router.push("/schedule")} containerStyle={styles.primaryWrap} style={styles.primary}>
+      <PressableScale accessibilityRole="button" onPress={() => (slide.slug ? openSlide(slide) : router.push("/schedule"))} containerStyle={styles.primaryWrap} style={styles.primary}>
         <MetallicGold style={styles.primaryFill}>
-          <Ionicons name="calendar-outline" size={16} color="#0B1F3F" />
-          <Text style={styles.primaryText}>LIHAT JADWAL</Text>
+          <Ionicons name={slide.slug ? "bag-handle-outline" : "calendar-outline"} size={16} color="#0B1F3F" />
+          <Text style={styles.primaryText}>{slide.slug ? "LIHAT PAKET" : "LIHAT JADWAL"}</Text>
           <Ionicons name="arrow-forward" size={16} color="#0B1F3F" />
         </MetallicGold>
       </PressableScale>
@@ -107,6 +96,53 @@ export function HighlightCarousel({ packages, width }: { packages?: Package[]; w
         <Text style={styles.secondaryText}>Konsultasi</Text>
       </PressableScale>
     </View>
+  );
+}
+
+export function HighlightCarousel({ packages, width }: { packages?: Package[]; width: number }) {
+  const slides = buildSlides(packages);
+  const [page, setPage] = useState(0);
+  const list = useRef<FlatList<Slide>>(null);
+  const pausedUntil = useRef(0);
+  const inner = width - 3; // 1.5pt gold border on each side
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setPage(Math.round(event.nativeEvent.contentOffset.x / inner));
+
+  // Gentle autoplay; any touch pauses it for a while so the jamaah can read.
+  useEffect(() => {
+    if (slides.length < 2) return;
+    const timer = setInterval(() => {
+      if (Date.now() < pausedUntil.current) return;
+      setPage((current) => {
+        const next = (current + 1) % slides.length;
+        list.current?.scrollToOffset({ offset: next * inner, animated: true });
+        return next;
+      });
+    }, AUTOPLAY_MS);
+    return () => clearInterval(timer);
+  }, [slides.length, inner]);
+
+  return (
+    <View style={[styles.glow, { width }]}>
+      <View style={styles.frame}>
+        <FlatList
+          ref={list}
+          data={slides}
+          keyExtractor={(item) => item.key}
+          horizontal
+          pagingEnabled
+          bounces={false}
+          showsHorizontalScrollIndicator={false}
+          onScrollBeginDrag={() => { pausedUntil.current = Date.now() + 12000; }}
+          onMomentumScrollEnd={onScroll}
+          getItemLayout={(_, index) => ({ length: inner, offset: inner * index, index })}
+          renderItem={({ item }) => <SlideView slide={item} width={inner} />}
+        />
+        {slides.length > 1 ? (
+          <View pointerEvents="none" style={styles.dots}>
+            {slides.map((slide, index) => <View key={slide.key} style={index === page ? styles.dotActive : styles.dot} />)}
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -115,12 +151,14 @@ const styles = StyleSheet.create({
   glow: { height: HIGHLIGHT_HEIGHT, borderRadius: 17, backgroundColor: "#0A2850", ...glowGold, shadowOpacity: 0.55, shadowRadius: 14, elevation: 10 },
   frame: { flex: 1, borderRadius: 17, overflow: "hidden", borderWidth: 1.5, borderColor: "#E8C35A", backgroundColor: "#0A2850" },
   art: { position: "absolute", top: -1.5, left: -1.5, width: "101%", height: "101.5%" },
+  fill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  poster: { position: "absolute", top: 0, left: 0, backgroundColor: "#0A2850" },
   textShade: { position: "absolute", left: 0, top: 0, width: "70%", height: 72 },
   calendar: { position: "absolute", left: 16, top: 10 },
   label: { position: "absolute", left: 41, right: 12, top: 11, color: "#EFCB66", fontFamily: "Cinzel_600SemiBold", fontSize: 9.5, letterSpacing: 3 },
   title: { position: "absolute", left: 15, right: 12, top: 25, color: colors.white, fontFamily: "Cinzel_700Bold", fontSize: 21.5, lineHeight: 27, textShadowColor: "rgba(0,8,30,0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   subtitle: { position: "absolute", left: 16, right: 12, top: 50, color: colors.white, fontFamily: "Montserrat_500Medium", fontSize: 14.3, lineHeight: 18, textShadowColor: "rgba(0,8,30,0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
-  dots: { position: "absolute", top: 136, left: 0, right: 0, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4 },
+  dots: { position: "absolute", top: 138, left: 0, right: 0, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.75)" },
   dotActive: { width: 13, height: 5, borderRadius: 3, backgroundColor: "#F2C744" },
   primaryWrap: { position: "absolute", left: 11, top: 150, width: "52%" },
