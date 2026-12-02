@@ -1,0 +1,68 @@
+name: Mobile OTA release
+
+# Publishes the JS bundle of the checked-out commit to the installed apps over EAS Update.
+# Runs from GitHub's servers, so the upload no longer depends on a developer's connection.
+# - Manual: Actions → "Mobile OTA release" → Run workflow (pick the branch and channel).
+# - Automatic once when this file changes, so a fresh setup ships the current commit.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Channel to publish to"
+        type: choice
+        default: both
+        options: [both, production, preview]
+  push:
+    branches: [fix/mobile-livekit-proguard]
+    paths:
+      - ".github/workflows/mobile-ota-release.yml"
+
+concurrency:
+  group: mobile-ota-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Check Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: test -n "$EXPO_TOKEN"
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Check types
+        working-directory: mobile
+        run: npm run typecheck
+
+      - name: Run tests
+        working-directory: mobile
+        run: npm test
+
+      - name: Publish Android production update
+        if: github.event_name == 'push' || inputs.channel == 'both' || inputs.channel == 'production'
+        working-directory: mobile
+        run: eas update --channel production --platform android --environment production --message "$GITHUB_SHA" --non-interactive
+
+      - name: Publish Android preview update
+        if: github.event_name == 'push' || inputs.channel == 'both' || inputs.channel == 'preview'
+        working-directory: mobile
+        run: eas update --channel preview --platform android --environment preview --message "$GITHUB_SHA" --non-interactive
