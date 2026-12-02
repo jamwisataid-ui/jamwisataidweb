@@ -48,6 +48,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "id.jamwisata.mobile",
+      "buildNumber": "1",
       "infoPlist": {
         "UIBackgroundModes": [
           "audio"
@@ -58,7 +59,7 @@
     },
     "android": {
       "package": "id.jamwisata.mobile",
-      "versionCode": 10,
+      "versionCode": 11,
       "permissions": [
         "RECORD_AUDIO",
         "MODIFY_AUDIO_SETTINGS",

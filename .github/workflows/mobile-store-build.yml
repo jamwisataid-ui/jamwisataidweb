@@ -1,0 +1,51 @@
+name: Mobile store build
+
+# Builds the store binaries on EAS (Android AAB, iOS IPA) with the "production" profile.
+# Download them from expo.dev → Builds, or upload them to Play Console / App Store Connect.
+# - Manual: Actions → "Mobile store build" → Run workflow (pick platform).
+# - Automatic once when this file changes.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform to build"
+        type: choice
+        default: all
+        options: [all, android, ios]
+  push:
+    branches: [fix/mobile-livekit-proguard]
+    paths:
+      - ".github/workflows/mobile-store-build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install and verify mobile app
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+      - name: Build Android AAB
+        if: github.event_name == 'push' || inputs.platform != 'ios'
+        run: eas build --platform android --profile production --non-interactive --wait
+      - name: Build iOS IPA
+        # Needs Apple distribution credentials stored on EAS; reports clearly if they are missing.
+        if: github.event_name == 'push' || inputs.platform != 'android'
+        continue-on-error: true
+        run: eas build --platform ios --profile production --non-interactive --wait
