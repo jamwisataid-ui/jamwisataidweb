@@ -69,6 +69,8 @@ export default function MuthowifPanelScreen() {
   const handleRoomState = useCallback((next: BroadcastState) => {
     setState(next);
     if (next === "live" && session && session.status !== "live") {
+      // Show a fresh clock right away when an ended session is broadcast again; the server confirms the start time.
+      if (session.status === "ended") updateCachedSession({ status: "live", liveStartedAt: new Date().toISOString(), liveEndedAt: null });
       void api<{ liveStartedAt?: string | null }>(`/muthowif/sessions/${session.id}`, { method: "PATCH", body: JSON.stringify({ action: "start" }) })
         .then((result) => updateCachedSession({ status: "live", liveStartedAt: result.liveStartedAt }))
         .catch((error) => setMessage(error instanceof ApiError ? error.message : "Status siaran belum dapat diperbarui."));
