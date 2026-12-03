@@ -21,9 +21,11 @@ import { colors, typography } from "@/theme";
 import type { MuthowifBroadcastCredentials, MuthowifSession } from "@/types";
 
 const pad = (value: number) => String(value).padStart(2, "0");
-const elapsed = (start?: string | null) => {
+// Live sessions tick from liveStartedAt; finished sessions show their fixed duration (start → end) instead of counting forever.
+const elapsed = (start?: string | null, end?: string | null) => {
   if (!start) return "00:00:00";
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(start).getTime()) / 1000));
+  const until = end ? new Date(end).getTime() : Date.now();
+  const seconds = Math.max(0, Math.floor((until - new Date(start).getTime()) / 1000));
   return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
 };
 
@@ -46,7 +48,18 @@ export default function MuthowifPanelScreen() {
   const session = useMemo(() => sessions.find((item) => item.id === selectedId) ?? sessions.find((item) => item.status === "live") ?? sessions.find((item) => item.status === "scheduled") ?? sessions[0], [selectedId, sessions]);
 
   useEffect(() => { if (!tokens || user?.role !== "muthowif") router.replace("/muthowif/login" as never); }, [tokens, user?.role]);
-  useEffect(() => { const update = () => setTimer(elapsed(session?.liveStartedAt)); update(); const id = setInterval(update, 1000); return () => clearInterval(id); }, [session?.liveStartedAt]);
+  const sessionIsLive = session?.status === "live" || state === "live" || state === "muted" || state === "reconnecting";
+  useEffect(() => {
+    if (!sessionIsLive) {
+      // Not broadcasting: a finished session shows its recorded duration; anything else shows a zero clock.
+      setTimer(session?.liveEndedAt ? elapsed(session.liveStartedAt, session.liveEndedAt) : "00:00:00");
+      return;
+    }
+    const update = () => setTimer(elapsed(session?.liveStartedAt));
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [sessionIsLive, session?.liveStartedAt, session?.liveEndedAt]);
 
   const updateCachedSession = useCallback((changes: Partial<MuthowifSession>) => {
     if (!session) return;
