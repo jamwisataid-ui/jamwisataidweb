@@ -11,6 +11,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 const FOCUSED_WIDTH = 80;
 const BAR_PADDING = 6;
+const BAR_BORDER = 2;
 // Inner width of the bar and its item count, measured once laid out. Slots get explicit widths from
 // this because Android's flex sharing left the idle tabs uneven ("Notifik..." cut off, a wide gap before "Akun").
 const BarLayout = createContext<{ inner: number; count: number } | null>(null);
@@ -30,7 +31,7 @@ export function GoldPillTab({ icon, label }: { icon: IconName; label: string }) 
       <LinearGradient colors={["#FFF2BE", "#F4D372", "#E2B444", "#C9971F"]} locations={[0, 0.35, 0.7, 1]} start={{ x: 0.3, y: 0 }} end={{ x: 0.6, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 25 }]} />
       <View pointerEvents="none" style={styles.activeEdge} />
       <Ionicons name={icon} size={22} color="#0B1F3F" />
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={styles.activeLabel}>{label}</Text>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.activeLabel}>{label}</Text>
     </View>
   );
 }
@@ -40,9 +41,9 @@ export function TabBarShell({ children, bottom }: { children: React.ReactNode; b
   const count = Children.toArray(children).length;
   return (
     <View style={[styles.frame, { paddingBottom: bottom + 8 }]}>
-      <View role="tablist" style={styles.bar} onLayout={(event) => setInner(Math.max(0, event.nativeEvent.layout.width - BAR_PADDING * 2 - styles.bar.borderWidth * 2))}>
+      <View role="tablist" style={styles.bar} onLayout={(event) => setInner(Math.max(0, event.nativeEvent.layout.width - BAR_PADDING * 2 - BAR_BORDER * 2))}>
         <LinearGradient pointerEvents="none" colors={gradients.tabBar} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 32 }]} />
-        <BarLayout.Provider value={inner ? { inner, count } : null}>{children}</BarLayout.Provider>
+        <BarLayout.Provider value={inner > 0 ? { inner, count } : null}>{children}</BarLayout.Provider>
       </View>
     </View>
   );
@@ -68,12 +69,12 @@ export function TabItem({ icon, label, onPress, onLongPress, badge, focused, wid
           <View style={{ width: focusedWidth - 2 }}><GoldPillTab icon={icon} label={label} /></View>
         </FadeInView>
       ) : (
-        <View style={styles.idle}>
+        <View style={[styles.idle, slot ? { width: slot } : null]}>
           <View>
             <Ionicons name={`${icon}-outline` as IconName} size={24} color={colors.white} />
             {badge !== undefined ? <View style={styles.dot} /> : null}
           </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={styles.label}>{label}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.label}>{label}</Text>
         </View>
       )}
     </Pressable>
@@ -109,10 +110,10 @@ export function LuxuryTabBar({ state, descriptors, emitter, navigateToTab, inset
 
 const styles = StyleSheet.create({
   frame: { paddingHorizontal: 6, paddingTop: 6, backgroundColor: colors.ivory },
-  bar: { height: 66, borderRadius: 34, paddingHorizontal: BAR_PADDING, flexDirection: "row", alignItems: "center", backgroundColor: "#0B2C58", borderWidth: 2, borderColor: "#E8C35A", ...glowGold, shadowOpacity: 0.6 },
+  bar: { height: 66, borderRadius: 34, paddingHorizontal: BAR_PADDING, flexDirection: "row", alignItems: "center", backgroundColor: "#0B2C58", borderWidth: BAR_BORDER, borderColor: "#E8C35A", ...glowGold, shadowOpacity: 0.6 },
   item: { flex: 1, minWidth: 0, height: 54, alignItems: "center", justifyContent: "center" },
   itemFocused: { flexBasis: FOCUSED_WIDTH, flexGrow: 0, flexShrink: 0, height: 54, alignItems: "center", justifyContent: "center" },
-  idle: { alignSelf: "stretch", alignItems: "center", gap: 3, paddingHorizontal: 2 },
+  idle: { alignItems: "center", gap: 3, paddingHorizontal: 2 },
   label: { color: colors.white, fontFamily: "Montserrat_500Medium", fontSize: 10, lineHeight: 12 },
   activePill: { width: "100%", height: 49, borderRadius: 25, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 8, backgroundColor: "#E2B444", ...glowGold, shadowColor: "#F2CD64", shadowOpacity: 0.55, shadowRadius: 10, elevation: 0 },
   activeEdge: { position: "absolute", top: 1, left: 14, right: 14, height: 1, backgroundColor: "rgba(255,255,255,0.8)" },
