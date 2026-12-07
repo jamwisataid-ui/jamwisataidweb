@@ -48,8 +48,8 @@ function buildSlides(packages?: Package[]): Slide[] {
     slides.push({
       key: packageItem.id,
       label: slides.length === 1 ? "KEBERANGKATAN TERDEKAT" : "PAKET PILIHAN",
-      title: (iso ? formatDate(iso) : departure.dateLabel).toLocaleUpperCase("id-ID"),
-      subtitle: packageItem.name,
+      title: packageItem.name,
+      subtitle: `Berangkat ${iso ? formatDate(iso) : departure.dateLabel}`,
       icon: "calendar-outline",
       image: packageItem.image || undefined,
       slug: packageItem.id,
@@ -78,11 +78,17 @@ function SlideView({ slide, width }: { slide: Slide; width: number }) {
         <Image alt="" source={cardArt} resizeMode="cover" style={styles.art} />
       )}
       <LinearGradient pointerEvents="none" colors={["rgba(6,27,56,0.55)", "rgba(6,27,56,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.75, y: 0 }} style={styles.textShade} />
-      <PressableScale accessibilityRole="button" accessibilityLabel={slide.slug ? `Lihat detail ${slide.subtitle}` : "Lihat semua paket umroh"} pressedScale={1} hoverLift={0} onPress={() => openSlide(slide)} style={styles.fill}>
-        <Ionicons name={slide.icon} size={15} color="#EFCB66" style={styles.calendar} />
-        <Text numberOfLines={1} style={styles.label}>{slide.label}</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}>{slide.title}</Text>
-        <Text numberOfLines={1} style={styles.subtitle}>{slide.subtitle}</Text>
+      {/* The pressable must fill the card itself: with only the inner view absolute, the pressable had zero
+          height and Android dropped the text overlay (no package name or date on the package slides). */}
+      <PressableScale accessibilityRole="button" accessibilityLabel={slide.slug ? `Lihat detail ${slide.title}, ${slide.subtitle}` : "Lihat semua paket umroh"} pressedScale={1} hoverLift={0} onPress={() => openSlide(slide)} containerStyle={styles.fill} style={styles.fill}>
+        <View style={styles.copy}>
+          <View style={styles.labelRow}>
+            <Ionicons name={slide.icon} size={14} color="#EFCB66" />
+            <Text numberOfLines={1} style={styles.label}>{slide.label}</Text>
+          </View>
+          <Text numberOfLines={2} maxFontSizeMultiplier={1.1} style={[styles.title, slide.title.length > 22 && styles.titleLong]}>{slide.title}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.subtitle}>{slide.subtitle}</Text>
+        </View>
       </PressableScale>
       <PressableScale accessibilityRole="button" onPress={() => (slide.slug ? openSlide(slide) : router.push("/schedule"))} containerStyle={styles.primaryWrap} style={styles.primary}>
         <MetallicGold style={styles.primaryFill}>
@@ -153,11 +159,13 @@ const styles = StyleSheet.create({
   art: { position: "absolute", top: -1.5, left: -1.5, width: "101%", height: "101.5%" },
   fill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   poster: { position: "absolute", top: 0, left: 0, backgroundColor: "#0A2850" },
-  textShade: { position: "absolute", left: 0, top: 0, width: "70%", height: 72 },
-  calendar: { position: "absolute", left: 16, top: 10 },
-  label: { position: "absolute", left: 41, right: 12, top: 11, color: "#EFCB66", fontFamily: "Cinzel_600SemiBold", fontSize: 9.5, letterSpacing: 3 },
-  title: { position: "absolute", left: 15, right: 12, top: 25, color: colors.white, fontFamily: "Cinzel_700Bold", fontSize: 21.5, lineHeight: 27, textShadowColor: "rgba(0,8,30,0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
-  subtitle: { position: "absolute", left: 16, right: 12, top: 50, color: colors.white, fontFamily: "Montserrat_500Medium", fontSize: 14.3, lineHeight: 18, textShadowColor: "rgba(0,8,30,0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  textShade: { position: "absolute", left: 0, top: 0, width: "80%", height: 100 },
+  copy: { position: "absolute", left: 15, right: 14, top: 10, gap: 2 },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 1 },
+  label: { flexShrink: 1, color: "#EFCB66", fontFamily: "Cinzel_600SemiBold", fontSize: 9.5, letterSpacing: 3 },
+  title: { color: colors.white, fontFamily: "Cinzel_700Bold", fontSize: 21, lineHeight: 26, textShadowColor: "rgba(0,8,30,0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  titleLong: { fontSize: 17, lineHeight: 21 },
+  subtitle: { color: colors.white, fontFamily: "Montserrat_500Medium", fontSize: 13.5, lineHeight: 18, textShadowColor: "rgba(0,8,30,0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   dots: { position: "absolute", top: 138, left: 0, right: 0, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.75)" },
   dotActive: { width: 13, height: 5, borderRadius: 3, backgroundColor: "#F2C744" },
