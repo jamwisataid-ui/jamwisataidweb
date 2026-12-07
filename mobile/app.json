@@ -59,7 +59,7 @@
     },
     "android": {
       "package": "id.jamwisata.mobile",
-      "versionCode": 11,
+      "versionCode": 12,
       "permissions": [
         "RECORD_AUDIO",
         "MODIFY_AUDIO_SETTINGS",

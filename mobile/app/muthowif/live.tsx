@@ -16,6 +16,7 @@ import { SessionSelector, sessionTypeTitle } from "@/components/muthowif/session
 import { Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
+import { startBroadcastService, stopBroadcastService } from "@/lib/broadcast-service";
 import { requestBroadcastMicrophonePermission } from "@/lib/microphone-permission";
 import { colors, typography } from "@/theme";
 import type { MuthowifBroadcastCredentials, MuthowifSession } from "@/types";
@@ -87,6 +88,16 @@ export default function MuthowifPanelScreen() {
     const id = setInterval(heartbeat, 15_000);
     return () => clearInterval(id);
   }, [credentials, listeners, session, state]);
+
+  // While the room is live, a microphone foreground service keeps the broadcast going with the screen
+  // off or another app open (Android silences background microphones otherwise).
+  const broadcasting = Boolean(credentials) && (state === "live" || state === "muted" || state === "reconnecting");
+  const broadcastTitle = session?.rombongan.name ?? "Panduan ibadah";
+  useEffect(() => {
+    if (!broadcasting) return;
+    startBroadcastService(broadcastTitle);
+    return () => { stopBroadcastService(); };
+  }, [broadcasting, broadcastTitle]);
 
   async function startBroadcast() {
     if (!session) return;

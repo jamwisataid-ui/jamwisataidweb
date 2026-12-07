@@ -12,6 +12,11 @@ on:
         type: choice
         default: all
         options: [all, android, ios]
+      profile:
+        description: "EAS build profile (preview = installable APK on the preview channel)"
+        type: choice
+        default: production
+        options: [production, preview]
   push:
     branches: [fix/mobile-livekit-proguard]
     paths:
@@ -41,11 +46,11 @@ jobs:
           npm ci
           npm run typecheck
           npm test
-      - name: Build Android AAB
+      - name: Build Android
         if: github.event_name == 'push' || inputs.platform != 'ios'
-        run: eas build --platform android --profile production --non-interactive --wait
+        run: eas build --platform android --profile ${{ inputs.profile || 'production' }} --non-interactive --wait
       - name: Build iOS IPA
         # Needs Apple distribution credentials stored on EAS; reports clearly if they are missing.
-        if: github.event_name == 'push' || inputs.platform != 'android'
+        if: (github.event_name == 'push' || inputs.platform != 'android') && (inputs.profile || 'production') == 'production'
         continue-on-error: true
         run: eas build --platform ios --profile production --non-interactive --wait
