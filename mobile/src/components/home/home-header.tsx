@@ -1,7 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import lockup from "../../../assets/home/v3/logo-lockup-putih.png";
 import { useNextPrayer } from "@/lib/use-next-prayer";
@@ -9,6 +9,12 @@ import { colors, glowGold } from "@/theme";
 
 /** Height of the header block (logo top → bottom of the prayer element). */
 export const HEADER_HEIGHT = { guest: 134, member: 200 } as const;
+
+const LOCKUP_LEFT = 21;
+const LOCKUP_MAX_WIDTH = 185;
+const LOCKUP_RATIO = 179 / 600;
+// Space the right-hand buttons take, measured from the screen edge, plus a 10pt gap before them.
+const BUTTONS_SPACE = { guest: 122 + 37 + 10, member: 63 + 37 + 10 } as const;
 
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase("id-ID") ?? "").join("");
@@ -61,9 +67,13 @@ function PrayerCard() {
 
 /** Header overlay for Beranda: logo row, greeting and next prayer. Positions are measured from the logo top. */
 export function HomeHeader({ name, unreadCount, guest, verified }: { name?: string | null; unreadCount: number; guest: boolean; verified?: boolean }) {
+  const { width: screenWidth } = useWindowDimensions();
+  // The lockup shrinks on narrow phones so "JAM WISATA" never runs under the search button.
+  const lockupWidth = Math.min(LOCKUP_MAX_WIDTH, Math.max(120, Math.min(screenWidth, 480) - LOCKUP_LEFT - (guest ? BUTTONS_SPACE.guest : BUTTONS_SPACE.member)));
+  const lockupHeight = Math.round(lockupWidth * LOCKUP_RATIO);
   return (
     <View style={{ height: guest ? HEADER_HEIGHT.guest : HEADER_HEIGHT.member }}>
-      <Image alt="Jaris Ammar Madani — JAM WISATA" source={lockup} resizeMode="contain" style={styles.lockup} />
+      <Image alt="Jaris Ammar Madani — JAM WISATA" source={lockup} resizeMode="contain" style={[styles.lockup, { width: lockupWidth, height: lockupHeight, top: Math.round((55 - lockupHeight) / 2) }]} />
 
       {guest ? (
         <>
@@ -105,7 +115,7 @@ const textShadow = { textShadowColor: "rgba(0,10,30,0.6)", textShadowOffset: { w
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.82, transform: [{ scale: 0.97 }] },
-  lockup: { position: "absolute", left: 21, top: 0, width: 185, height: 55 },
+  lockup: { position: "absolute", left: LOCKUP_LEFT, top: 0 },
   headerButton: { position: "absolute", top: 10, width: 37, height: 37, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 1.6, borderColor: colors.goldBorder, backgroundColor: "rgba(4,22,52,0.42)", ...glowGold, shadowOpacity: 0.5, shadowRadius: 8, elevation: 0 },
   searchGuest: { right: 122 },
   searchMember: { right: 63 },
