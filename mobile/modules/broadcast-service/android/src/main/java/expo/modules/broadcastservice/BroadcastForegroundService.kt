@@ -15,7 +15,9 @@ class BroadcastForegroundService : Service() {
   companion object {
     const val EXTRA_TITLE = "title"
     const val EXTRA_BODY = "body"
-    private const val CHANNEL_ID = "siaran-live-muthowif"
+    // v2: the first channel was IMPORTANCE_LOW, which some launchers (HiOS) tuck into a collapsed
+    // "silent" section; a channel's importance cannot be raised from code, hence the new id.
+    private const val CHANNEL_ID = "siaran-live-muthowif-v2"
     private const val NOTIFICATION_ID = 7301
   }
 
@@ -47,9 +49,11 @@ class BroadcastForegroundService : Service() {
   private fun buildNotification(title: String, body: String): Notification {
     val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL_ID) == null) {
-      val channel = NotificationChannel(CHANNEL_ID, "Siaran Live Muthowif", NotificationManager.IMPORTANCE_LOW)
+      val channel = NotificationChannel(CHANNEL_ID, "Siaran Live Muthowif", NotificationManager.IMPORTANCE_DEFAULT)
       channel.description = "Tampil selama muthowif menyiarkan panduan secara langsung."
       channel.setShowBadge(false)
+      channel.setSound(null, null)
+      channel.enableVibration(false)
       manager.createNotificationChannel(channel)
     }
     val launch = packageManager.getLaunchIntentForPackage(packageName)?.apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT }
@@ -61,6 +65,7 @@ class BroadcastForegroundService : Service() {
       .setContentText(body)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
+      .setSilent(true)
       .setCategory(NotificationCompat.CATEGORY_CALL)
       .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
       .setContentIntent(contentIntent)

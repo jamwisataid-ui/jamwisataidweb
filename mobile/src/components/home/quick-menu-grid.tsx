@@ -12,6 +12,7 @@ import muthowif from "../../../assets/home/v3/ikon/muthowif.png";
 import paketUmroh from "../../../assets/home/v3/ikon/paket-umroh.png";
 import waktuSholat from "../../../assets/home/v3/ikon/waktu-sholat.png";
 import { FadeInView, PressableScale } from "@/components/motion";
+import { useAuthStore } from "@/lib/auth-store";
 import { colors, glowGold, gradients, shadow, shadowTile } from "@/theme";
 
 type Item = { label: string; display?: string; icon: ImageSourcePropType; size: number; href: string; requiresLogin?: boolean; live?: boolean };
@@ -29,9 +30,12 @@ const items: Item[] = [
 
 function Tile({ item, guest, index }: { item: Item; guest: boolean; index: number }) {
   const locked = guest && item.requiresLogin;
+  const isMuthowif = useAuthStore((state) => state.user?.role === "muthowif");
+  // A signed-in muthowif broadcasts rather than listens: the Muthowif tile opens their panel.
+  const href = item.live && isMuthowif ? "/muthowif/live" : item.href;
   return (
     <FadeInView delay={120 + index * 40} style={styles.cell}>
-      <PressableScale accessibilityRole="button" accessibilityLabel={locked ? `${item.label}, perlu masuk` : item.label} onPress={() => router.push(item.href as never)} pressedScale={0.93} style={styles.cellInner}>
+      <PressableScale accessibilityRole="button" accessibilityLabel={locked ? `${item.label}, perlu masuk` : item.label} onPress={() => router.push(href as never)} pressedScale={0.93} style={styles.cellInner}>
         <View style={[styles.tile, item.live && styles.tileLive]}>
           <LinearGradient pointerEvents="none" colors={item.live ? ["#134A80", "#0B2A55", "#061B38"] : gradients.tile} locations={item.live ? [0, 0.5, 1] : gradients.tileLocations} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} />
           <View pointerEvents="none" style={styles.tileEdge} />
