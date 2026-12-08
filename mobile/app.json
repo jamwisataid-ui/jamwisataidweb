@@ -43,7 +43,13 @@
           "defaultChannel": "informasi-perjalanan"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.REPLACE-WITH-IOS-CLIENT-ID"
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": false,

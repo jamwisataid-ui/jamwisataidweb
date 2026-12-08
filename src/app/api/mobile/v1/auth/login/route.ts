@@ -8,6 +8,7 @@ import { createMobileSession } from "@/lib/mobile/auth";
 import { mobileData, mobileError, MobileApiError, requestMetadata, zodFieldErrors } from "@/lib/mobile/api";
 import { mobileLoginSchema } from "@/lib/mobile/validation";
 import { normalizeWhatsapp } from "@/lib/management/validation";
+import { lockDurationMs, lockMessage } from "@/lib/mobile/rate-limit";
 
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -32,7 +33,18 @@ export async function POST(request: Request) {
       .innerJoin(pilgrims, eq(mobileAccounts.pilgrimId, pilgrims.id))
       .where(eq(pilgrims.status, "active"));
     const result = candidates.find((candidate) => normalizeWhatsapp(candidate.pilgrim.whatsapp) === parsed.data.whatsapp);
+    // Per-account lock, so rotating IP addresses cannot keep guessing the same jamaah's PIN.
+    if (result?.account.lockedUntil && result.account.lockedUntil.getTime() > now) {
+      throw new MobileApiError(429, "ACCOUNT_LOCKED", lockMessage(result.account.lockedUntil));
+    }
     const valid = await verifyPassword(parsed.data.pin, result?.account.pinHash ?? DUMMY_PIN_HASH);
+    if (result && !valid && result.account.status !== "revoked") {
+      const failed = result.account.failedLoginAttempts + 1;
+      const lockMs = lockDurationMs(failed);
+      const lockedUntil = lockMs ? new Date(now + lockMs) : null;
+      await database.update(mobileAccounts).set({ failedLoginAttempts: failed, lockedUntil, updatedAt: new Date() }).where(eq(mobileAccounts.id, result.account.id));
+      if (lockedUntil) throw new MobileApiError(429, "ACCOUNT_LOCKED", lockMessage(lockedUntil));
+    }
     if (!result || !valid || result.account.status === "revoked") {
       const count = activeRate ? rate!.count + 1 : 1;
       await database.insert(authRateLimits).values({ id: rate?.id ?? randomUUID(), key: rateKey, count, lastRequest: now }).onConflictDoUpdate({

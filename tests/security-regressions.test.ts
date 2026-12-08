@@ -2,13 +2,19 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("security regressions", () => {
-  it("keeps mobile login throttling caller-scoped without locking the victim account", () => {
+  it("keeps mobile login throttling caller-scoped; the account ceiling is high and always recoverable", () => {
     const source = readFileSync("src/app/api/mobile/v1/auth/login/route.ts", "utf8");
     expect(source).toContain("mobile-login|");
     expect(source).toContain("authRateLimits");
     expect(source).toContain("DUMMY_PIN_HASH");
-    expect(source).not.toContain("ACCOUNT_LOCKED");
     expect(source).not.toContain("status: attempts >=");
+    // A low account lock lets anyone with a jamaah's number lock them out, so the ceiling stays high...
+    const limits = readFileSync("src/lib/mobile/rate-limit.ts", "utf8");
+    expect(Number(/LOCK_THRESHOLD = (\d+)/.exec(limits)?.[1])).toBeGreaterThanOrEqual(20);
+    // ...and every recovery path clears it.
+    for (const route of ["src/app/api/mobile/v1/auth/pin-reset/confirm/route.ts", "src/app/api/mobile/v1/auth/google/route.ts", "src/app/api/mobile/v1/auth/activate/route.ts"]) {
+      expect(readFileSync(route, "utf8")).toContain("lockedUntil: null");
+    }
   });
 
   it("does not convert an existing pilgrim from an anonymous referral submission", () => {

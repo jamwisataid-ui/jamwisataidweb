@@ -8,17 +8,32 @@ import { mobileData, mobileError, MobileApiError, requestMetadata, zodFieldError
 import { mobileSelfRegistrationSchema } from "@/lib/mobile/validation";
 import { hashPassword } from "@/lib/password";
 import { findMatchingReferralLead } from "@/lib/management/referral-attribution";
+import { hitRateLimit } from "@/lib/mobile/rate-limit";
+import { verifyGoogleIdToken } from "@/lib/mobile/google";
 
 export async function POST(request: Request) {
   try {
     const parsed = mobileSelfRegistrationSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) throw new MobileApiError(400, "VALIDATION_ERROR", "Periksa data jamaah.", zodFieldErrors(parsed.error));
 
+    // Self sign-up is unverified, so cap how many accounts one network can create.
+    const ip = requestMetadata(request).ipAddress ?? "unknown";
+    if (await hitRateLimit(`mobile-register|${ip}`, 60 * 60 * 1000, 10)) {
+      throw new MobileApiError(429, "TOO_MANY_REGISTRATIONS", "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam 1 jam atau hubungi admin Jam Wisata.");
+    }
+
     const pilgrimId = randomUUID();
     const pinHash = await hashPassword(parsed.data.pin);
-    // PIN only belongs to the mobile account; never persist it on pilgrim data.
+    // PIN and Google token only belong to the mobile account; never persist them on pilgrim data.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { pin: _pin, ...profile } = parsed.data;
+    const { pin: _pin, googleIdToken, ...profile } = parsed.data;
+    let googleSub: string | null = null;
+    if (googleIdToken) {
+      const identity = await verifyGoogleIdToken(googleIdToken);
+      if (!identity?.emailVerified) throw new MobileApiError(401, "INVALID_GOOGLE_TOKEN", "Sesi Google berakhir. Silakan pilih Masuk dengan Google lagi.");
+      googleSub = identity.sub;
+      profile.email = identity.email; // the verified Google email wins over anything typed
+    }
 
     const account = await withManagementTransaction(async (tx) => {
       // Serializes sign-ups for the same normalized WhatsApp without changing
@@ -62,6 +77,8 @@ export async function POST(request: Request) {
         pinHash,
         status: "active",
         activatedAt: new Date(),
+        source: googleSub ? "google" : "self",
+        googleSub,
       }).returning();
       return created;
     });

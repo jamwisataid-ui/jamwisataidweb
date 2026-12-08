@@ -15,6 +15,8 @@ import { api, ApiError } from "@/lib/api";
 import { useAuthStore, type Tokens } from "@/lib/auth-store";
 import { Button, Field, GoldOrnament } from "@/components/ui";
 import { colors } from "@/theme";
+import { googleSignInAvailable, signInWithGoogle } from "@/lib/google-sign-in";
+import { useGooglePending } from "@/lib/google-pending";
 
 const schema = z.object({ whatsapp: z.string().min(9, "Masukkan nomor WhatsApp."), pin: z.string().regex(/^\d{6}$/, "PIN harus 6 angka.") });
 type Values = z.infer<typeof schema>;
@@ -24,12 +26,32 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const signIn = useAuthStore((state) => state.signIn);
   const [message, setMessage] = useState("");
-  const { control, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { whatsapp: "", pin: "" } });
+  const { control, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { whatsapp: "", pin: "" } });
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const setGooglePending = useGooglePending((state) => state.set);
+  const destination = () => router.replace(next?.startsWith("/") ? next as never : "/(tabs)");
+  const google = async () => {
+    setMessage(""); setGoogleBusy(true);
+    try {
+      const result = await signInWithGoogle();
+      if (result.status === "cancelled") return;
+      if (result.status === "error") { setMessage(result.message); return; }
+      type GoogleAuth = { status: "signed_in"; tokens: Tokens; user: { id: string; fullName: string; whatsapp: string; email: string | null } } | { status: "needs_registration"; profile: { fullName: string; email: string } };
+      const auth = await api<GoogleAuth>("/auth/google", { method: "POST", body: JSON.stringify({ idToken: result.idToken }) }, false);
+      if (auth.status === "signed_in") { await signIn(auth.tokens, { ...auth.user, role: "jamaah" }); destination(); return; }
+      // No jamaah yet: remember the Google profile and continue to choosing a package.
+      setGooglePending({ ...auth.profile, idToken: result.idToken });
+      setMessage("");
+      router.replace(next?.startsWith("/register/") ? next as never : "/(tabs)/packages" as never);
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : "Tidak dapat terhubung ke server.");
+    } finally { setGoogleBusy(false); }
+  };
   const submit = handleSubmit(async (values) => {
     setMessage("");
     try {
       const result = await api<{ tokens: Tokens; user: { id: string; fullName: string; whatsapp: string } }>("/auth/login", { method: "POST", body: JSON.stringify(values) });
-      await signIn(result.tokens, { ...result.user, role: "jamaah" }); router.replace(next?.startsWith("/") ? next as never : "/(tabs)");
+      await signIn(result.tokens, { ...result.user, role: "jamaah" }); destination();
     } catch (error) { setMessage(error instanceof ApiError ? error.message : "Tidak dapat terhubung ke server."); }
   });
   // Login is optional: closing always returns to the app as a guest.
@@ -60,8 +82,15 @@ export default function LoginScreen() {
           </View>
           <Controller control={control} name="whatsapp" render={({ field }) => <Field label="Nomor WhatsApp" keyboardType="phone-pad" autoComplete="tel" value={field.value} onChangeText={field.onChange} error={errors.whatsapp?.message} placeholder="08xxxxxxxxxx" />} />
           <Controller control={control} name="pin" render={({ field }) => <Field label="PIN" keyboardType="number-pad" secureTextEntry maxLength={6} value={field.value} onChangeText={field.onChange} error={errors.pin?.message} placeholder="••••••" />} />
+          <Pressable accessibilityRole="link" hitSlop={10} style={styles.forgot} onPress={() => router.push({ pathname: "/forgot-pin", params: { whatsapp: getValues("whatsapp") } } as never)}>
+            <Text style={styles.forgotText}>Lupa PIN?</Text>
+          </Pressable>
           {message ? <Text style={styles.error}>{message}</Text> : null}
           <Button label="MASUK" onPress={submit} loading={isSubmitting} />
+          {googleSignInAvailable ? <>
+            <View style={styles.dividerRow}><View style={styles.divider} /><Text style={styles.dividerText}>atau</Text><View style={styles.divider} /></View>
+            <Button secondary icon="logo-google" label="Masuk dengan Google" onPress={google} loading={googleBusy} />
+          </> : null}
           <View style={styles.secondaryRow}>
             <View style={styles.flex}><Button secondary label="Nanti saja" onPress={close} /></View>
             <View style={styles.flex}><Button secondary icon="headset-outline" label="Muthowif" onPress={() => router.push("/muthowif/login" as never)} /></View>
@@ -91,5 +120,10 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontFamily: "Montserrat_500Medium" },
   secondaryRow: { flexDirection: "row", gap: 10 },
   flex: { flex: 1 },
+  forgot: { alignSelf: "flex-end", marginTop: -6 },
+  forgotText: { color: colors.goldText, fontFamily: "Montserrat_700Bold", fontSize: 13.5 },
+  dividerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  divider: { flex: 1, height: 1, backgroundColor: "#DDD6C6" },
+  dividerText: { color: colors.muted, fontFamily: "Montserrat_500Medium", fontSize: 12.5 },
   help: { color: colors.muted, textAlign: "center", fontFamily: "Montserrat_400Regular", fontSize: 12, lineHeight: 18 },
 } as const);

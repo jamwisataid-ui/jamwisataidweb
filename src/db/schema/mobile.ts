@@ -11,6 +11,9 @@ const timestamps = {
 
 export const mobileAccountStatus = pgEnum("mobile_account_status", ["pending", "active", "locked", "revoked"]);
 export const mobileAccountRole = pgEnum("mobile_account_role", ["jamaah", "muthowif"]);
+// How a jamaah account came to exist: created by an admin invite, self-registered in the app
+// (WhatsApp number not proven), or created through Google sign-in (email proven by Google).
+export const mobileAccountSource = pgEnum("mobile_account_source", ["admin", "self", "google"]);
 export const mobileDevicePlatform = pgEnum("mobile_device_platform", ["android", "ios"]);
 export const liveMuthowifSessionStatus = pgEnum("live_muthowif_session_status", ["scheduled", "live", "ended", "cancelled"]);
 export const liveMuthowifSessionType = pgEnum("live_muthowif_session_type", ["thawaf", "sai", "kajian", "ziarah", "briefing", "other"]);
@@ -26,10 +29,28 @@ export const mobileAccounts = pgTable("mobile_accounts", {
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   activatedAt: timestamp("activated_at", { withTimezone: true }),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  source: mobileAccountSource("source").notNull().default("admin"),
+  // Set when an admin has confirmed a self-registered account belongs to the real jamaah.
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  googleSub: text("google_sub"),
   ...timestamps,
 }, (table) => [
   uniqueIndex("mobile_accounts_pilgrim_idx").on(table.pilgrimId),
   uniqueIndex("mobile_accounts_user_idx").on(table.userId),
+  uniqueIndex("mobile_accounts_google_sub_idx").on(table.googleSub),
+]);
+
+/** One-time 6-digit codes emailed to a jamaah to set a new PIN. Only the hash is stored. */
+export const mobilePinResetCodes = pgTable("mobile_pin_reset_codes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  accountId: uuid("account_id").notNull().references(() => mobileAccounts.id, { onDelete: "cascade" }),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("mobile_pin_reset_codes_account_idx").on(table.accountId, table.createdAt),
 ]);
 
 export const mobileActivationTokens = pgTable("mobile_activation_tokens", {

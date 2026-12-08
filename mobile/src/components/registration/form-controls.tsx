@@ -5,8 +5,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@/theme";
 import { formatIsoDateForInput, maskIndonesianDateInput } from "@/lib/date-input";
 
-export function RegistrationField({ label, error, optional, ...props }: TextInputProps & { label: string; error?: string; optional?: boolean }) {
-  return <View style={styles.group}><Text style={styles.label}>{label}{optional ? <Text style={styles.optional}>  Opsional</Text> : null}</Text><TextInput placeholderTextColor="#9298A2" {...props} style={[styles.input, props.multiline && styles.multiline, error && styles.inputError, props.style]} />{error ? <Text style={styles.error}>{error}</Text> : null}</View>;
+export function RegistrationField({ label, error, optional, hint, ...props }: TextInputProps & { label: string; error?: string; optional?: boolean; hint?: string }) {
+  return <View style={styles.group}><Text style={styles.label}>{label}{optional ? <Text style={styles.optional}>  Opsional</Text> : null}</Text><TextInput placeholderTextColor="#9298A2" {...props} style={[styles.input, props.multiline && styles.multiline, error && styles.inputError, props.editable === false && styles.inputLocked, props.style]} />{error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}</View>;
 }
 
 function toDate(value: string) {
@@ -30,6 +30,7 @@ const styles = StyleSheet.create({
   group: { gap: 7 }, label: { color: colors.ink, fontFamily: "Montserrat_700Bold", fontSize: 14 }, optional: { color: colors.muted, fontFamily: "Montserrat_400Regular", fontSize: 12 },
   input: { minHeight: 56, borderWidth: 1, borderColor: "#D8DDE3", backgroundColor: colors.white, borderRadius: 14, paddingHorizontal: 15, color: colors.ink, fontFamily: "Montserrat_400Regular", fontSize: 16 },
   multiline: { minHeight: 92, paddingTop: 14, textAlignVertical: "top" }, inputError: { borderColor: colors.danger }, error: { color: colors.danger, fontFamily: "Montserrat_400Regular", fontSize: 12.5 },
+  hint: { color: colors.muted, fontFamily: "Montserrat_400Regular", fontSize: 12, lineHeight: 17 }, inputLocked: { backgroundColor: "#F1EEE6", color: "#4A5260" },
   dateButton: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, dateText: { flex: 1, color: colors.ink, fontFamily: "Montserrat_400Regular", fontSize: 15 },
   genderRow: { flexDirection: "row", gap: 24, minHeight: 48, alignItems: "center" }, radioOption: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }, radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: "#A8AFB9", alignItems: "center", justifyContent: "center" }, radioSelected: { borderColor: colors.navy }, radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.navy }, radioText: { color: colors.ink, fontFamily: "Montserrat_500Medium", fontSize: 15 },
 });

@@ -16,7 +16,29 @@ export async function GET(_request: Request, { params }: Context) {
   const database = requireDatabase();
   const account = await database.query.mobileAccounts.findFirst({ where: eq(mobileAccounts.pilgrimId, pilgrimId) });
   const token = await database.query.mobileActivationTokens.findFirst({ where: and(eq(mobileActivationTokens.pilgrimId, pilgrimId), isNull(mobileActivationTokens.usedAt), isNull(mobileActivationTokens.revokedAt)), orderBy: [desc(mobileActivationTokens.createdAt)] });
-  return NextResponse.json({ status: account?.status ?? "not_activated", activatedAt: account?.activatedAt ?? null, invitationExpiresAt: token?.expiresAt ?? null });
+  return NextResponse.json({
+    status: account?.status ?? "not_activated",
+    activatedAt: account?.activatedAt ?? null,
+    invitationExpiresAt: token?.expiresAt ?? null,
+    source: account?.source ?? null,
+    verifiedAt: account?.verifiedAt ?? null,
+    googleLinked: Boolean(account?.googleSub),
+    lockedUntil: account?.lockedUntil && account.lockedUntil.getTime() > Date.now() ? account.lockedUntil : null,
+  });
+}
+
+/** Admin confirms a self-registered account belongs to the real jamaah (or unlocks a locked one). */
+export async function PATCH(request: Request, { params }: Context) {
+  await requireAdminSession();
+  const { pilgrimId } = await params;
+  const body = await request.json().catch(() => ({})) as { action?: string };
+  const database = requireDatabase();
+  const account = await database.query.mobileAccounts.findFirst({ where: eq(mobileAccounts.pilgrimId, pilgrimId) });
+  if (!account) return NextResponse.json({ error: "Akun aplikasi belum ada." }, { status: 404 });
+  if (body.action === "verify") await database.update(mobileAccounts).set({ verifiedAt: new Date(), updatedAt: new Date() }).where(eq(mobileAccounts.id, account.id));
+  else if (body.action === "unlock") await database.update(mobileAccounts).set({ failedLoginAttempts: 0, lockedUntil: null, updatedAt: new Date() }).where(eq(mobileAccounts.id, account.id));
+  else return NextResponse.json({ error: "Aksi tidak dikenal." }, { status: 400 });
+  return NextResponse.json({ ok: true });
 }
 
 export async function POST(_request: Request, { params }: Context) {
@@ -31,7 +53,11 @@ export async function POST(_request: Request, { params }: Context) {
   await database.insert(mobileActivationTokens).values({ pilgrimId, tokenHash: hashMobileToken(token), expiresAt, createdBy: session.user.id });
   const activationBase = process.env.NEXT_PUBLIC_MOBILE_ACTIVATION_URL?.trim() || "jamwisata://activate";
   const activationUrl = `${activationBase}${activationBase.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`;
-  const message = `Assalamu'alaikum ${pilgrim.fullName}, silakan aktifkan aplikasi Jam Wisata melalui link berikut (berlaku 24 jam):\n\n${activationUrl}\n\nSetelah terbuka, buat PIN 6 angka yang mudah diingat.`;
+  const existing = await database.query.mobileAccounts.findFirst({ where: eq(mobileAccounts.pilgrimId, pilgrimId) });
+  const isReset = existing?.status === "active";
+  const message = isReset
+    ? `Assalamu'alaikum ${pilgrim.fullName}, berikut link untuk membuat PIN baru aplikasi Jam Wisata (berlaku 24 jam, sekali pakai):\n\n${activationUrl}\n\nSetelah terbuka, buat PIN 6 angka yang mudah diingat. Jangan bagikan link ini kepada siapa pun.`
+    : `Assalamu'alaikum ${pilgrim.fullName}, silakan aktifkan aplikasi Jam Wisata melalui link berikut (berlaku 24 jam):\n\n${activationUrl}\n\nSetelah terbuka, buat PIN 6 angka yang mudah diingat.`;
   const whatsappUrl = `https://wa.me/${normalizeWhatsapp(pilgrim.whatsapp)}?text=${encodeURIComponent(message)}`;
   return NextResponse.json({ activationUrl, whatsappUrl, expiresAt });
 }

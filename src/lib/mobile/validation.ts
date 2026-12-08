@@ -7,6 +7,8 @@ export const whatsappSchema = z.string().transform(normalizeWhatsapp).refine((va
 
 export const activationSchema = z.object({ token: z.string().min(32).max(200), pin: pinSchema });
 export const mobileLoginSchema = z.object({ whatsapp: whatsappSchema, pin: pinSchema });
+export const pinResetRequestSchema = z.object({ whatsapp: whatsappSchema });
+export const pinResetConfirmSchema = z.object({ whatsapp: whatsappSchema, code: z.string().regex(/^\d{6}$/, "Kode harus 6 angka."), pin: pinSchema });
 export const refreshSchema = z.object({ refreshToken: z.string().min(32).max(200) });
 
 const optionalEmail = z.preprocess(
@@ -69,6 +71,8 @@ export const mobilePilgrimProfileSchema = z.object({
 
 export const mobileSelfRegistrationSchema = mobilePilgrimProfileSchema.extend({
   pin: pinSchema,
+  // Present when the jamaah came from "Masuk dengan Google": links the account and proves the email.
+  googleIdToken: z.string().min(100).max(4096).optional(),
 });
 
 export const mobileRegistrationSchema = z.object({

@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore, type Tokens } from "@/lib/auth-store";
+import { freshGooglePending, useGooglePending } from "@/lib/google-pending";
 import { findPackageDeparture } from "@/lib/package-departures";
 import {
   clearRegistrationDraft,
@@ -94,6 +95,10 @@ export default function RegistrationScreen() {
   const draftOwnerId = useAuthStore((state) => state.user?.id ?? "guest");
   const signIn = useAuthStore((state) => state.signIn);
   const setUser = useAuthStore((state) => state.setUser);
+  // Came from "Masuk dengan Google" with no account yet: prefill and link it on sign-up.
+  const googlePendingRaw = useGooglePending((state) => state.pending);
+  const clearGooglePending = useGooglePending((state) => state.clear);
+  const googlePending = tokens ? null : freshGooglePending(googlePendingRaw);
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState(initialDraft);
   const [draftReady, setDraftReady] = useState(false);
@@ -165,6 +170,12 @@ export default function RegistrationScreen() {
     if (draftReady && departureId && readyDraftOwnerId.current === draftOwnerId)
       void saveRegistrationDraft(departureId, draftOwnerId, draft);
   }, [departureId, draft, draftOwnerId, draftReady]);
+  useEffect(() => {
+    if (!draftReady || !googlePending) return;
+    // The Google profile is an external source synchronized into the editable draft once.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDraft((current) => ({ ...current, fullName: current.fullName || googlePending.fullName, email: googlePending.email }));
+  }, [draftReady, googlePending]);
 
   const update = (value: Partial<RegistrationDraft>) => {
     setDraft((current) => ({ ...current, ...value }));
@@ -273,8 +284,9 @@ export default function RegistrationScreen() {
       } else {
         const result = await api<RegisterResult>("/auth/register", {
           method: "POST",
-          body: JSON.stringify({ ...profilePayload, pin }),
+          body: JSON.stringify({ ...profilePayload, pin, ...(googlePending ? { googleIdToken: googlePending.idToken } : {}) }),
         });
+        clearGooglePending();
         await signIn(result.tokens, result.user);
         update({ whatsapp: result.user.whatsapp });
       }
@@ -451,7 +463,7 @@ export default function RegistrationScreen() {
                   <RegistrationField label="Nomor WhatsApp" value={draft.whatsapp} onChangeText={(whatsapp) => update({ whatsapp })} error={errors.whatsapp} placeholder="0812xxxx" keyboardType="phone-pad" autoComplete="tel" />
                 </View>
                 <View onLayout={(event) => { fieldPositions.current.email = event.nativeEvent.layout.y; }}>
-                  <RegistrationField label="Email" optional value={draft.email} onChangeText={(email) => update({ email })} error={errors.email} placeholder="nama@email.com" keyboardType="email-address" autoCapitalize="none" />
+                  <RegistrationField label="Email" optional={!googlePending} value={draft.email} onChangeText={(email) => update({ email })} editable={!googlePending} error={errors.email} placeholder="nama@email.com" keyboardType="email-address" autoCapitalize="none" hint={googlePending ? "Terhubung dengan akun Google Anda." : "Disarankan. Dipakai untuk membuat PIN baru sendiri jika suatu saat lupa PIN. Boleh email anak atau keluarga."} />
                 </View>
                 <View onLayout={(event) => { fieldPositions.current.gender = event.nativeEvent.layout.y; }}>
                   <GenderSelector value={draft.gender} onChange={(gender) => update({ gender })} error={errors.gender} />
