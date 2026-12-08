@@ -6,8 +6,9 @@ import { Platform, TurboModuleRegistry } from "react-native";
  * there would crash at startup. So the button only appears when the native module is present and
  * a web client id is configured.
  */
-// OAuth "Web application" client id from Google Cloud: the audience of the ID token the server verifies.
-const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? "";
+// OAuth "Web application" client id (Google Cloud project jam-wisata-app): the audience of the ID
+// token the server verifies. Client ids are public; the client secret is never used by the app.
+const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || "669577103338-u8a69v9tjs41ic6u7a9t9mj540j1nd2k.apps.googleusercontent.com";
 
 // Apple requires "Sign in with Apple" whenever Google sign-in is offered on iOS; until that is
 // added, the Google button is Android-only.
