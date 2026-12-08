@@ -35,8 +35,10 @@ export default function HomeScreen() {
   const width = Math.min(windowWidth, 480);
 
   const packages = useQuery({ queryKey: ["packages", "umrah"], queryFn: () => api<Package[]>("/packages?category=umrah") });
-  const profile = useQuery({ queryKey: ["me"], queryFn: () => api<AccountProfile>("/me"), enabled: !guest });
-  const notifications = useQuery({ queryKey: ["notifications"], queryFn: () => api<HomeNotification[]>("/notifications"), enabled: !guest });
+  // Jamaah-only endpoints; a muthowif token gets 401 there, so Beranda uses the stored name instead.
+  const isMuthowif = useAuthStore((state) => state.user?.role === "muthowif");
+  const profile = useQuery({ queryKey: ["me"], queryFn: () => api<AccountProfile>("/me"), enabled: !guest && !isMuthowif });
+  const notifications = useQuery({ queryKey: ["notifications"], queryFn: () => api<HomeNotification[]>("/notifications"), enabled: !guest && !isMuthowif });
   const unreadCount = notifications.data?.filter((item) => !item.readAt).length ?? 0;
 
   // The photo is pinned to the package card: its horizon sits where the reference card starts,

@@ -21,14 +21,16 @@ export function PageHero({ eyebrow, title, subtitle, right, overlap = 56, childr
   const imageHeight = width * IMAGE_RATIO;
   return (
     <View style={[styles.hero, { paddingTop: insets.top + 22, paddingBottom: overlap + 18 }]}>
-      <Image alt="" source={headerImage} resizeMode="cover" style={[styles.image, { height: imageHeight, bottom: overlap - (imageHeight - width * HORIZON) }]} />
+      {/* Explicit pixel width: on Android a percentage width on an absolute child is taken from the padded
+          box, so the photo stopped 44pt short and left a hard navy edge on the right. */}
+      <Image alt="" source={headerImage} resizeMode="cover" style={[styles.image, { width, height: imageHeight, bottom: overlap - (imageHeight - width * HORIZON) }]} />
       <LinearGradient pointerEvents="none" colors={["rgba(3,30,72,0.82)", "rgba(3,30,72,0.35)", "rgba(3,30,72,0)"]} locations={[0, 0.55, 0.85]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       <LinearGradient pointerEvents="none" colors={["rgba(242,242,243,0)", colors.ivory]} style={styles.fade} />
       <View style={styles.row}>
         <View style={styles.copy}>
-          {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          {eyebrow ? <Text maxFontSizeMultiplier={1.15} style={styles.eyebrow}>{eyebrow}</Text> : null}
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} style={styles.title}>{title}</Text>
+          {subtitle ? <Text maxFontSizeMultiplier={1.15} style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
         {right}
       </View>
@@ -41,7 +43,7 @@ const shadow = { textShadowColor: "rgba(0,10,30,0.55)", textShadowOffset: { widt
 
 const styles = StyleSheet.create({
   hero: { paddingHorizontal: 22, overflow: "hidden", backgroundColor: "#03254C" },
-  image: { position: "absolute", left: 0, right: 0, width: "100%" },
+  image: { position: "absolute", left: 0 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 34 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   copy: { flex: 1, gap: 5 },

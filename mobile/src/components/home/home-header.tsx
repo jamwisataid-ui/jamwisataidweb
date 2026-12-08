@@ -55,11 +55,12 @@ function PrayerCard() {
       <LinearGradient pointerEvents="none" colors={["rgba(14,52,102,0.82)", "rgba(6,27,56,0.82)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} />
       <MaterialCommunityIcons name="mosque" size={32} color="#F2CE5E" style={styles.mosque} />
       <View style={styles.prayerMain}>
-        <Text style={styles.prayerLabel}>Waktu Salat Berikutnya</Text>
-        <Text numberOfLines={1} style={styles.prayerName}>{next?.name ?? "Memuat…"} <Text style={styles.prayerTime}>{next?.time ?? ""}</Text></Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.prayerLabel}>Waktu Salat Berikutnya</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.prayerName}>{next?.name ?? "Memuat…"} <Text style={styles.prayerTime}>{next?.time ?? ""}</Text></Text>
       </View>
       <View style={styles.divider} />
-      <Text numberOfLines={1} style={styles.prayerRemaining}>{next?.remainingLong ?? ""}</Text>
+      {/* Short form ("5 j 23 m lagi") so the prayer name and time keep their room on narrow phones. */}
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.prayerRemaining}>{next?.remaining ?? ""}</Text>
       <Ionicons name="chevron-forward" size={18} color="#F2CE5E" />
     </Pressable>
   );
@@ -96,8 +97,8 @@ export function HomeHeader({ name, unreadCount, guest, verified }: { name?: stri
             <LinearGradient colors={["#FCE9A8", "#E2B640", "#B8860B"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 31 }]} />
             <View style={styles.avatar}><Text style={styles.avatarText}>{initials(name || "Jamaah")}</Text></View>
           </View>
-          <Text style={[styles.salam, styles.salamMember]}>Assalamu&apos;alaikum,</Text>
-          <Text numberOfLines={1} style={styles.name}>{name || "Jamaah Jam Wisata"}</Text>
+          <Text maxFontSizeMultiplier={1.15} style={[styles.salam, styles.salamMember]}>Assalamu&apos;alaikum,</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.name, (name ?? "").length > 16 && styles.nameLong]}>{name || "Jamaah Jam Wisata"}</Text>
           {verified ? (
             <View style={styles.verified}>
               <View style={styles.verifiedCheck}><Ionicons name="checkmark" size={9} color="#F2CE5E" /></View>
@@ -133,17 +134,18 @@ const styles = StyleSheet.create({
   avatar: { flex: 1, borderRadius: 29, alignItems: "center", justifyContent: "center", backgroundColor: "#0E3466" },
   avatarText: { color: "#F2CE5E", fontFamily: "Cinzel_700Bold", fontSize: 21 },
   salamMember: { left: 94, top: 66 },
-  name: { position: "absolute", left: 94, right: 110, top: 86, color: colors.white, fontFamily: "CormorantGaramond_700Bold", fontSize: 25, lineHeight: 28, ...textShadow },
+  name: { position: "absolute", left: 94, right: 18, top: 86, color: colors.white, fontFamily: "CormorantGaramond_700Bold", fontSize: 25, lineHeight: 28, ...textShadow },
+  nameLong: { fontSize: 21, lineHeight: 26, top: 88 },
   verified: { position: "absolute", left: 94, top: 116, height: 20, paddingLeft: 3, paddingRight: 10, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#F2D06B", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(150,105,10,0.5)" },
   verifiedCheck: { width: 14, height: 14, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: "#0B2A55" },
   verifiedText: { color: "#0B1F3F", fontFamily: "Montserrat_700Bold", fontSize: 9.5 },
   prayerWrap: { position: "absolute", left: 14, right: 14, top: 146 },
-  prayerCard: { height: 54, borderRadius: 14, paddingLeft: 12, paddingRight: 10, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1.2, borderColor: "rgba(226,188,85,0.85)", backgroundColor: "rgba(6,27,56,0.6)" },
+  prayerCard: { minHeight: 54, paddingVertical: 6, borderRadius: 14, paddingLeft: 12, paddingRight: 10, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1.2, borderColor: "rgba(226,188,85,0.85)", backgroundColor: "rgba(6,27,56,0.6)" },
   mosque: { textShadowColor: "rgba(242,206,94,0.6)", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
   prayerMain: { flex: 1, gap: 1 },
   prayerLabel: { color: "rgba(255,255,255,0.9)", fontFamily: "Montserrat_500Medium", fontSize: 11 },
   prayerName: { color: colors.white, fontFamily: "Montserrat_700Bold", fontSize: 18, lineHeight: 22 },
   prayerTime: { color: "#F2CE5E" },
   divider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.35)" },
-  prayerRemaining: { color: colors.white, fontFamily: "Montserrat_500Medium", fontSize: 12.5, maxWidth: 140 },
+  prayerRemaining: { flexShrink: 0, color: colors.white, fontFamily: "Montserrat_600SemiBold", fontSize: 12.5 },
 });
