@@ -9,7 +9,6 @@ import { BroadcastControls } from "@/components/muthowif/broadcast-controls";
 import { BroadcastRoom } from "@/components/muthowif/broadcast-room";
 import { EndLiveConfirmationModal } from "@/components/muthowif/end-live-modal";
 import { LiveStatusCard, MetricsRow, type BroadcastState, type ConnectionLevel } from "@/components/muthowif/live-overview";
-import { MuthowifBottomNav } from "@/components/muthowif/muthowif-bottom-nav";
 import { MuthowifHeader } from "@/components/muthowif/muthowif-header";
 import { RombonganInfoCard } from "@/components/muthowif/rombongan-info-card";
 import { SessionSelector, sessionTypeTitle } from "@/components/muthowif/session-selector";
@@ -131,13 +130,13 @@ export default function MuthowifPanelScreen() {
   }
 
   if (!tokens || user?.role !== "muthowif") return null;
-  if (query.isPending) return <SafeAreaView edges={["top", "bottom"]} style={styles.safe}><MuthowifHeader /><View style={styles.center}><Text style={styles.muted}>Menyiapkan panel muthowif...</Text></View></SafeAreaView>;
-  if (!session) return <SafeAreaView edges={["top", "bottom"]} style={styles.safe}><MuthowifHeader /><View style={styles.center}><Ionicons name="calendar-outline" size={44} color={colors.goldDark} /><Text style={styles.emptyTitle}>Belum ada sesi panduan</Text><Text style={styles.muted}>Sesi yang ditugaskan kepada Anda akan muncul di sini.</Text><Button secondary label="Muat Ulang" onPress={() => void query.refetch()} /></View><MuthowifBottomNav active="live" /></SafeAreaView>;
+  if (query.isPending) return <SafeAreaView edges={["top"]} style={styles.safe}><MuthowifHeader /><View style={styles.center}><Text style={styles.muted}>Menyiapkan panel muthowif...</Text></View></SafeAreaView>;
+  if (!session) return <SafeAreaView edges={["top"]} style={styles.safe}><MuthowifHeader /><View style={styles.center}><Ionicons name="calendar-outline" size={44} color={colors.goldDark} /><Text style={styles.emptyTitle}>Belum ada sesi panduan</Text><Text style={styles.muted}>Sesi yang ditugaskan kepada Anda akan muncul di sini.</Text><Button secondary label="Muat Ulang" onPress={() => void query.refetch()} /></View></SafeAreaView>;
 
   const effectiveState = state === "idle" && session.status === "ended" ? "ended" : state;
   const displayListeners = credentials ? listeners : session.listenerCount;
   const connected = effectiveState === "live" || effectiveState === "muted" || effectiveState === "reconnecting";
-  return <SafeAreaView edges={["top", "bottom"]} style={styles.safe}><MuthowifHeader /><ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+  return <SafeAreaView edges={["top"]} style={styles.safe}><MuthowifHeader /><ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     {state === "reconnecting" ? <View style={styles.reconnect}><Ionicons name="warning-outline" size={18} color="#8A5C00" /><Text style={styles.reconnectText}>Menyambungkan kembali... Audio akan dilanjutkan otomatis.</Text></View> : null}
     {message ? <Pressable style={styles.error} onPress={() => setMessage("")}><Ionicons name="alert-circle-outline" size={18} color={colors.danger} /><Text style={styles.errorText}>{message}</Text></Pressable> : null}
     {sessions.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sessionList}>{sessions.filter((item) => item.status !== "ended").map((item) => <Pressable key={item.id} disabled={connected} onPress={() => setSelectedId(item.id)} style={[styles.sessionChip, item.id === session.id && styles.sessionChipActive]}><Text style={[styles.sessionChipText, item.id === session.id && styles.sessionChipTextActive]} numberOfLines={1}>{item.rombongan.name}</Text></Pressable>)}</ScrollView> : null}
@@ -146,7 +145,7 @@ export default function MuthowifPanelScreen() {
     <SessionSelector value={session.type} onChange={(value) => void changeType(value)} disabled={state === "starting" || state === "ended"} />
     <BroadcastControls state={effectiveState} microphoneEnabled={microphoneEnabled} resume={!credentials && session.status === "live"} onMicrophone={() => setMicrophoneEnabled((value) => !value)} onPrimary={() => connected ? setEndOpen(true) : void startBroadcast()} onVolume={() => Alert.alert("Volume Suara", "Atur volume monitoring melalui tombol volume perangkat. Level mikrofon siaran dikelola terpisah agar audio jamaah tetap stabil.")} />
     <RombonganInfoCard session={session} listeners={displayListeners} duration={timer} />
-  </ScrollView><MuthowifBottomNav active="live" /><EndLiveConfirmationModal visible={endOpen} ending={ending} onCancel={() => setEndOpen(false)} onConfirm={() => void endBroadcast()} />
+  </ScrollView><EndLiveConfirmationModal visible={endOpen} ending={ending} onCancel={() => setEndOpen(false)} onConfirm={() => void endBroadcast()} />
   {credentials ? <BroadcastRoom {...credentials} microphoneEnabled={microphoneEnabled} onState={handleRoomState} onListeners={handleListeners} onQuality={handleQuality} onError={handleRoomError} /> : null}</SafeAreaView>;
 }
 

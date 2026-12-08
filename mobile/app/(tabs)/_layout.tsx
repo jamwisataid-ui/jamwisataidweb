@@ -2,10 +2,9 @@ import { Tabs, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useQuery } from "@tanstack/react-query";
 
-import { LuxuryTabBar } from "@/components/tab-bar";
+import { LuxuryTabBar, tabSceneOptions } from "@/components/tab-bar";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
-import { colors } from "@/theme";
 
 type TabNotification = { id: string; readAt?: string | null };
 
@@ -25,7 +24,7 @@ export default function TabLayout() {
       <StatusBar style={useLightStatusBar ? "light" : "dark"} />
       <Tabs
         tabBar={(props) => <LuxuryTabBar {...props} />}
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.ivory } }}
+        screenOptions={tabSceneOptions}
       >
         <Tabs.Screen name="index" options={{ title: "Beranda" }} />
         <Tabs.Screen name="packages" options={{ title: "Paket" }} />
