@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   frame: { paddingHorizontal: 6, paddingTop: 6, backgroundColor: colors.ivory },
   bar: { height: BAR_HEIGHT, borderRadius: 34, paddingHorizontal: BAR_PADDING, flexDirection: "row", alignItems: "center", backgroundColor: "#0B2C58", borderWidth: BAR_BORDER, borderColor: "#E8C35A", ...glowGold, shadowOpacity: 0.6 },
   pill: { position: "absolute", left: BAR_PADDING + PILL_INSET, top: (BAR_HEIGHT - BAR_BORDER * 2 - PILL_HEIGHT) / 2, height: PILL_HEIGHT, borderRadius: PILL_HEIGHT / 2, backgroundColor: "#E2B444", shadowColor: "#F2CD64", shadowOpacity: 0.55, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
-  pillEdge: { position: "absolute", top: 1, left: 14, right: 14, height: 1, backgroundColor: "rgba(255,255,255,0.8)" },
+  pillEdge: { position: "absolute", top: 1, left: 22, right: 22, height: 1, backgroundColor: "rgba(255,255,255,0.8)" },
   item: { height: 54, alignItems: "center", justifyContent: "center" },
   itemFlex: { flex: 1 },
   content: { alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
