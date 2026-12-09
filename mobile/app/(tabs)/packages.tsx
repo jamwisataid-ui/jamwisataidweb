@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 import { colors } from "@/theme";
 import type { Package } from "@/types";
 import { FadeInView } from "@/components/motion";
+import { useLocalSearchParams } from "expo-router";
 import { useAuthStore } from "@/lib/auth-store";
 import { freshGooglePending, useGooglePending } from "@/lib/google-pending";
 
@@ -29,6 +30,7 @@ export default function PackageListScreen() {
   const query = useQuery({ queryKey: ["packages", "umrah"], queryFn: () => api<Package[]>("/packages?category=umrah") });
   const signedIn = useAuthStore((state) => Boolean(state.tokens));
   const googlePending = freshGooglePending(useGooglePending((state) => state.pending));
+  const { daftar } = useLocalSearchParams<{ daftar?: string }>();
   const packages = useMemo(() => (query.data ?? []).filter((item) => matchesFilter(item, filter)), [filter, query.data]);
 
   return (
@@ -39,6 +41,11 @@ export default function PackageListScreen() {
         <View style={styles.googleNote}>
           <Ionicons name="logo-google" size={18} color={colors.navy} />
           <Text style={styles.googleNoteText}>Akun Google {googlePending.email} belum terdaftar. Pilih paket untuk mendaftar, nama dan email Anda terisi otomatis.</Text>
+        </View>
+      ) : daftar === "1" && !signedIn ? (
+        <View style={styles.googleNote}>
+          <Ionicons name="person-add-outline" size={18} color={colors.navy} />
+          <Text style={styles.googleNoteText}>Pilih paket, lalu pilih jadwal keberangkatan dan tekan Daftar. Akun jamaah Anda dibuat di langkah pendaftaran.</Text>
         </View>
       ) : null}
       <View style={styles.filterFrame}><PackageFilterTabs value={filter} onChange={setFilter} /></View>

@@ -91,11 +91,15 @@ export default function LoginScreen() {
             <View style={styles.dividerRow}><View style={styles.divider} /><Text style={styles.dividerText}>atau</Text><View style={styles.divider} /></View>
             <Button secondary icon="logo-google" label="Masuk dengan Google" onPress={google} loading={googleBusy} />
           </> : null}
+          <View style={styles.registerBox}>
+            <Text style={styles.registerTitle}>Belum punya akun?</Text>
+            <Text style={styles.registerText}>Akun jamaah dibuat saat mendaftar paket umroh. Pilih paket dan jadwal keberangkatan, lalu isi data jamaah dan buat PIN.</Text>
+            <Button secondary icon="person-add-outline" label="Daftar Jadi Jamaah" onPress={() => router.replace({ pathname: "/(tabs)/packages", params: { daftar: "1" } } as never)} />
+          </View>
           <View style={styles.secondaryRow}>
             <View style={styles.flex}><Button secondary label="Nanti saja" onPress={close} /></View>
             <View style={styles.flex}><Button secondary icon="headset-outline" label="Muthowif" onPress={() => router.push("/muthowif/login" as never)} /></View>
           </View>
-          <Text style={styles.help}>Belum punya akun? Pilih paket sebagai tamu, lalu isi data jamaah dan buat PIN saat mulai mendaftar.</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -125,5 +129,7 @@ const styles = StyleSheet.create({
   dividerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   divider: { flex: 1, height: 1, backgroundColor: "#DDD6C6" },
   dividerText: { color: colors.muted, fontFamily: "Montserrat_500Medium", fontSize: 12.5 },
-  help: { color: colors.muted, textAlign: "center", fontFamily: "Montserrat_400Regular", fontSize: 12, lineHeight: 18 },
+  registerBox: { gap: 10, padding: 16, borderRadius: 18, backgroundColor: "#F6EFDC", borderWidth: 1, borderColor: "#E8D49A" },
+  registerTitle: { color: colors.navy, fontFamily: "Montserrat_700Bold", fontSize: 15 },
+  registerText: { color: colors.ink, fontFamily: "Montserrat_400Regular", fontSize: 13, lineHeight: 19 },
 } as const);
