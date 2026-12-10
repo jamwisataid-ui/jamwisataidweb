@@ -46,6 +46,10 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1121.0",
     "@aws-sdk/s3-request-presigner": "^3.1121.0",
+    "@fontsource-variable/cinzel": "5.3.1",
+    "@fontsource-variable/cormorant-garamond": "5.3.1",
+    "@fontsource-variable/montserrat": "5.3.1",
+    "@fontsource-variable/reem-kufi": "5.3.1",
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-table": "^9.1.2",
     "@tiptap/extension-image": "^3.30.2",

@@ -1,33 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Cinzel, Cormorant_Garamond, Montserrat, Reem_Kufi } from "next/font/google";
+import "@fontsource-variable/cinzel";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/montserrat";
+import "@fontsource-variable/reem-kufi";
 import { VisitorTracker } from "@/components/analytics/VisitorTracker";
 import "react-lite-youtube-embed/dist/LiteYouTubeEmbed.css";
 import "./globals.css";
-
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const cinzel = Cinzel({
-  variable: "--font-cinzel",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const reemKufi = Reem_Kufi({
-  variable: "--font-reem-kufi",
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
-});
+import "./fonts.css";
 
 import { defaultOpenGraphImages, defaultTwitterImages, SITE_URL } from "@/lib/seo";
 
@@ -82,7 +62,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${montserrat.variable} ${cormorant.variable} ${cinzel.variable} ${reemKufi.variable} h-full antialiased`}
+      className="site-fonts h-full antialiased"
     >
       <body className="min-h-full flex flex-col bg-white text-[#333333]">
         {children}
