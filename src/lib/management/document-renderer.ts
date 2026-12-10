@@ -68,7 +68,9 @@ export type FittedTextLayout = {
 type LineMeasureCache = Map<string, { width: number; height: number }>;
 
 function fontPath(field: TemplateFieldConfig) {
-  return field.fontFamily === "serif"
+  return field.fontFamily === "times"
+    ? asset("/templates/fonts/LiberationSerif-Regular.ttf")
+    : field.fontFamily === "serif"
     ? asset("/templates/fonts/CormorantGaramond-Italic.ttf")
     : field.fontStyle === "italic"
       ? asset("/templates/fonts/Montserrat-Italic.ttf")
@@ -82,7 +84,7 @@ function lineMarkup(value: string, field: TemplateFieldConfig) {
 function textInput(value: string, field: TemplateFieldConfig, fontSize: number) {
   return { text: {
     text: lineMarkup(value || " ", field),
-    font: `${field.fontFamily === "serif" ? "Cormorant Garamond" : "Montserrat"} ${fontSize}`,
+    font: `${field.fontFamily === "times" ? "Liberation Serif" : field.fontFamily === "serif" ? "Cormorant Garamond" : "Montserrat"} ${fontSize}`,
     fontfile: fontPath(field),
     rgba: true,
     dpi: 72,
@@ -244,6 +246,8 @@ async function pageFields(data: TransactionPdfSnapshot, pageItems: TransactionPd
     fieldOverlay(data.number, fields.documentNumber),
   ];
   if (data.kind === "invoice") {
+    output.push(fieldOverlay("Kepada :", fields.recipientHeading));
+    output.push(fieldOverlay("Nama", fields.recipientNameLabel));
     output.push(fieldOverlay(data.program?.packageName ?? "-", fields.packageName));
     output.push(fieldOverlay(data.program?.departure ?? "-", fields.departure));
     output.push(fieldOverlay(data.program?.makkahHotel ?? "-", fields.makkahHotel));

@@ -14,7 +14,7 @@ export type TemplateFieldConfig = {
   verticalAlign?: TemplateVerticalAlign;
   fontWeight?: 400 | 600 | 700;
   fontStyle?: "normal" | "italic";
-  fontFamily?: "sans" | "serif";
+  fontFamily?: "sans" | "serif" | "times";
   color?: string;
   scaleToFit?: boolean;
 };
@@ -33,10 +33,10 @@ const invoiceField = (value: Partial<TemplateFieldConfig> & Pick<TemplateFieldCo
   fontSize: 20,
   lineHeight: 27,
   maxLines: 1,
-  color: "#083772",
+  color: "#111111",
   fontWeight: 400,
   fontStyle: "normal",
-  fontFamily: "sans",
+  fontFamily: "times",
   textAlign: "left",
   verticalAlign: "middle",
   ...value,
@@ -61,7 +61,13 @@ export const invoiceTemplate: DocumentTemplateConfig = {
   background: "/templates/invoice-jamwisata.png",
   rows: [674, 713, 752, 791, 830],
   signature: { src: "/templates/kwitansi-signature-stamp.png", x: 704, y: 1241, width: 220, height: 58 },
+  masks: [
+    { x: 46, y: 405, width: 190, height: 34, color: "#fffefa" },
+    { x: 46, y: 447, width: 158, height: 34, color: "#fffefa" },
+  ],
   fields: {
+    recipientHeading: invoiceField({ x: 49, y: 405, width: 180, height: 34, fontSize: 25, lineHeight: 29, minFontSize: 20, fontWeight: 700 }),
+    recipientNameLabel: invoiceField({ x: 49, y: 447, width: 145, height: 34, fontSize: 24, lineHeight: 28, minFontSize: 19, fontWeight: 700 }),
     customerName: invoiceField({ x: 203, y: 445, width: 284, height: 42, fontSize: 19, lineHeight: 21, minFontSize: 12, maxLines: 2 }),
     date: invoiceField({ x: 747, y: 295, width: 236, height: 31, fontSize: 17, lineHeight: 21, minFontSize: 12 }),
     documentNumber: invoiceField({ x: 747, y: 264, width: 236, height: 31, fontSize: 17, lineHeight: 21, minFontSize: 8, scaleToFit: true }),

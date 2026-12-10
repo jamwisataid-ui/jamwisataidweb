@@ -22,6 +22,14 @@ beforeAll(async () => {
 });
 
 describe("renderer template transaksi", () => {
+  it("memakai blok Kepada dan font Times-compatible untuk data invoice", () => {
+    expect(invoiceTemplate.fields.recipientHeading).toMatchObject({ fontFamily: "times", fontWeight: 700 });
+    expect(invoiceTemplate.fields.recipientNameLabel).toMatchObject({ fontFamily: "times", fontWeight: 700 });
+    expect(invoiceTemplate.fields.customerName.fontFamily).toBe("times");
+    expect(invoiceTemplate.fields.packageName.fontFamily).toBe("times");
+    expect(invoiceTemplate.fields.description.fontFamily).toBe("times");
+  });
+
   it("menghasilkan PNG invoice pada koordinat canvas tetap", async () => {
     const png = await renderer.renderTransactionPng({
       ...base,
