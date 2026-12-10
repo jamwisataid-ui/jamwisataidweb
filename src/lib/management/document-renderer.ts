@@ -247,7 +247,7 @@ async function pageFields(data: TransactionPdfSnapshot, pageItems: TransactionPd
   ];
   if (data.kind === "invoice") {
     output.push(fieldOverlay("Kepada :", fields.recipientHeading));
-    output.push(fieldOverlay("Nama", fields.recipientNameLabel));
+    output.push(fieldOverlay("Nama :", fields.recipientNameLabel));
     output.push(fieldOverlay(data.program?.packageName ?? "-", fields.packageName));
     output.push(fieldOverlay(data.program?.departure ?? "-", fields.departure));
     output.push(fieldOverlay(data.program?.makkahHotel ?? "-", fields.makkahHotel));
